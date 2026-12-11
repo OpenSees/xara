@@ -1,6 +1,6 @@
 [project]
 name = "opensees"
-version = "0.1.32"
+version = "0.1.35"
 
 readme = "about/README.pypi.md"
 
@@ -64,7 +64,7 @@ tcl = ["tcinter>=0.6"]
 
 
 [project.urls]
-Repository = "https://github.com/peer-open-source/xara"
+Repository = "https://github.com/OpenSees/xara"
 Documentation = "https://xara.so"
 Examples = "https://gallery.stairlab.io"
 

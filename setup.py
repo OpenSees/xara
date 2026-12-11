@@ -11,7 +11,7 @@ import setuptools
 
 #--------------------------------------------------
 
-version    = "0.1.32"
+version    = "0.1.35"
 build_type = os.environ.get("XARA_BUILD",
                             os.environ.get("OPENSEESRT_BUILD",
                                            "release"))
