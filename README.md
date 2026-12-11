@@ -30,10 +30,10 @@
 [![Latest PyPI version](https://img.shields.io/pypi/v/xara?logo=pypi)](https://pypi.python.org/pypi/xara)
 [![](https://img.shields.io/conda/v/opensees/opensees?color=%23660505)](https://anaconda.org/opensees/opensees)
 [![PyPI Downloads](https://img.shields.io/pypi/dm/opensees)](https://pypi.org/project/opensees)
-[![Mentioned in Awesome Finite Element Method](https://awesome.re/mentioned-badge.svg)](https://github.com/tkoyama010/awesome-finite-elements)
 
 </div>
 
+<!--
 *xara* is a Python package that provides an intuitive and performant API for nonlinear
 finite element analysis, implemented in C++ through the OpenSeesRT framework. 
 OpenSees features state-of-the-art finite element formulations and solution 
@@ -115,6 +115,8 @@ There are several ways to use the `xara` package:
 ## Development
 
 To compile the project see [about/compiling](https://xara.so/user/guides/compile.html)
+
+-->
 
 
 ## Support
