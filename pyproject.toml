@@ -77,7 +77,7 @@ requires = [
 build-backend = "setuptools.build_meta"
 
 [project.scripts]
-my-client = "opensees.__main__:main_cli"
+opensees = "opensees.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["SRC"]
