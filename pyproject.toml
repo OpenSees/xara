@@ -48,8 +48,7 @@ dependencies = [
     "numpy ; python_version>='3.8'",
     "tcinter>=1.0; platform_python_implementation=='PyPy' or sys_platform=='emscripten'",
   # Windows/Fortran
-    "mkl ; sys_platform=='win32'",
-    "intel-fortran-rt ; sys_platform=='win32'",
+#   "intel-openmp ; sys_platform=='win32'",
 
 # Full-featured REPL
 #   "pyparsing",
@@ -66,7 +65,7 @@ tcl = ["tcinter>=0.6"]
 [project.urls]
 Repository = "https://github.com/OpenSees/xara"
 Documentation = "https://xara.so"
-Examples = "https://gallery.stairlab.io"
+#Examples = "https://gallery.stairlab.io"
 
 [build-system]
 requires = [
@@ -106,10 +105,10 @@ manylinux-aarch64-image="manylinux2014"
 skip=["pp*", "*i686*", "UNKNOWN*", "cp3[67]-*"]
 
 [tool.cibuildwheel.windows]
-skip = ["pp*", "*-win32", "*UNKNOWN", "cp3[678]-*", "cp31[4]-*"]
+skip = ["pp*", "*-win32", "*UNKNOWN", "cp3[678]-*"]
 
 [tool.cibuildwheel.macos]
-skip = ["pp*", "*i686*", "UNKNOWN*", "*musllinux*", "cp3[6789]-*", "cp314*"]
+skip = ["pp*", "*i686*", "UNKNOWN*", "*musllinux*", "cp3[6789]-*"]
 
 
 [tool.cibuildwheel.linux]

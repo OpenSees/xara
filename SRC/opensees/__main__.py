@@ -22,6 +22,7 @@ the package which is invoked by running:
 """
 import os
 import sys
+from pathlib import Path
 
 import opensees
 import opensees.tcl
@@ -57,11 +58,18 @@ def parse_args(args):
         "verbose":   False,
         "interact":  False,
         "enable_tk": False,
+        "compatibility": None,
         "cargv":     True, # shift argv by one
         "commands":  [],
     }
-    if args[0] == "opensees":
+
+    # Check if invoked as "python -m opensees" and if so
+    # put into compatibility mode
+    entrypoint = Path(args[0])
+    if ((entrypoint.name == "__main__.py" and entrypoint.parent.name == "opensees")
+            or entrypoint.name in {"opensees", "opensees.exe"}):
         opts["cargv"] = False
+        opts["compatibility"] = "O3"
 
     file = None
     argi = iter(args[1:])
@@ -113,6 +121,9 @@ def parse_args(args):
 def main():
 
     file, opts, argi = parse_args(sys.argv)
+
+    if "XARA_COMPATIBILITY_VERSION" not in os.environ and opts["compatibility"] is not None:
+        os.environ["XARA_COMPATIBILITY_VERSION"] = opts["compatibility"]
 
     tcl = opensees.tcl.TclRuntime(verbose=opts["verbose"],
                                   preload=opts["preload"],
