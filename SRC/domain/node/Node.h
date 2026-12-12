@@ -41,6 +41,7 @@
 // TODO: Remove include of NodeData
 #include "NodeData.h"
 #include <Vector.h>
+#include <AxisAngle.h>
 #include <Matrix3D.h>
 #include <Rotations.h>
 
@@ -61,7 +62,7 @@ class Node : public TaggedObject, public MovableObject
 {
   public:
     typedef int Tag;
-  
+
     enum class Field {
       // Solid mechanics
       U1, U2, U3, SE2, SE3, 
@@ -77,24 +78,24 @@ class Node : public TaggedObject, public MovableObject
     Node(int tag, int classTag);
     Node(int tag, int ndof, double Crd1);
     Node(int tag, int ndof, double Crd1, double Crd2);
-    Node(int tag, int ndof, double Crd1, double Crd2, double Crd3, Rotations::Parameters rotationType = Rotations::Parameters::None);
+    Node(int tag, int ndof, double Crd1, double Crd2, double Crd3,
+         Rotations::Parameters rtype = Rotations::Parameters::None,
+         Rotations::Parameters mtype = Rotations::Parameters::None);
     Node(const Node &theCopy, bool copyMass = true);
     
     // destructor
     VIRTUAL ~Node();
-
-    Rotations::Parameters getRotationParameters() const {return rotationType;}
   
     // public methods dealing with the DOF at the node
     VIRTUAL int  getNumberDOF() const;
     VIRTUAL void setDOF_GroupPtr(DOF_Group *);
     VIRTUAL DOF_Group *getDOF_GroupPtr();
 
-    // public methods for obtaining the nodal coordinates
-    VIRTUAL const Vector &getCrds() const;
-    VIRTUAL void  setCrds(double Crd1);
-    VIRTUAL void  setCrds(double Crd1, double Crd2);
-    VIRTUAL void  setCrds(double Crd1, double Crd2, double Crd3);
+    // Coordinates
+    const Vector &getCrds() const noexcept {return xyz;}
+    VIRTUAL void  setCrds(double x);
+    VIRTUAL void  setCrds(double x, double y);
+    VIRTUAL void  setCrds(double x, double y, double z);
     VIRTUAL void  setCrds(const Vector &);
 
     //
@@ -113,15 +114,24 @@ class Node : public TaggedObject, public MovableObject
     VIRTUAL const Vector &getDisp() noexcept;
     VIRTUAL const Vector &getIncrDisp() noexcept;
     VIRTUAL const Vector &getIncrDeltaDisp() noexcept;
-    VIRTUAL const Vector &getTrialDisp() noexcept {return *trialDisp;}
-    VIRTUAL       Versor  getTrialRotation();
-    VIRTUAL       Matrix3D  getRotationTangent(Rotations::Parameters);
-    VIRTUAL       Versor  getCommitRotation();
-
+    const Vector &getTrialDisp() const noexcept {return *trialDisp;}
     VIRTUAL const Vector &getVel();
     VIRTUAL const Vector &getAccel();
-    VIRTUAL const Vector &getTrialVel();
-    VIRTUAL const Vector &getTrialAccel();
+    VIRTUAL const Vector &getTrialVel() noexcept;
+    VIRTUAL const Vector &getTrialAccel() noexcept;
+
+    // Finite Rotations
+    Rotations::Parameters getRotationParameters() const noexcept {return rotationType;}
+    Rotations::Parameters getMomentType() const noexcept {return moment_type;}
+    VIRTUAL       Versor  getTrialRotation();
+                  Matrix3D  getRotationTangent();
+                  Matrix3D  getMomentTransform();
+                  Matrix3D  getMomentStiffness(const Vector3D& m);
+private:
+                  AxisAngle getRotationAxis(Rotations::Parameters type);
+public:
+    VIRTUAL       Versor    getCommitRotation();
+
 
     // public methods for updating the trial response quantities
     virtual int setTrialDisp  (double value, int dof) noexcept;
@@ -208,7 +218,7 @@ class Node : public TaggedObject, public MovableObject
     Vector *trialVel,  *trialAccel;   // trial quantities
     Vector *unbalLoad;                // unbalanced load
     Versor *rotation;
-    Rotations::Parameters rotationType;
+    Rotations::Parameters rotationType, moment_type;
 
   private:
 
@@ -237,8 +247,8 @@ class Node : public TaggedObject, public MovableObject
     // priavte methods used to create the Vector objects 
     // for the committed and trial response quantaties.
     virtual int createDisp();
-    int createVel();
-    int createAccel();
+    int createVel() noexcept;
+    int createAccel() noexcept;
 
     // private data associated with each node object
     DOF_Group *theDOF_GroupPtr;       // pointer to associated DOF_Group
@@ -257,7 +267,7 @@ class Node : public TaggedObject, public MovableObject
     } mass_type = MassType::None;
 
 
-    // AddingSensitivity:BEGIN /////////////////////////////////////////
+    // AddingSensitivity
     Matrix *dispSensitivity;
     Matrix *velSensitivity;
     Matrix *accSensitivity;

@@ -26,4 +26,6 @@ PRIVATE
     truss.cpp
     # plate.cpp
     tests.cpp
+    links.cpp
+    utilities.cpp
 )

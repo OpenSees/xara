@@ -30,13 +30,13 @@
 #include <algorithm>
 class CrdTransf;
 
-#define MAX_NEN 5
 
 Element*
 CreateExactFrame(int tag,
                  int ndf,
+                 unsigned nen,
                  const char* name,
-                 const std::vector<int>& nodev,
+                 const FrameNodeList& nodev,
                  std::vector<FrameSection*>& sections,
                  BeamIntegration& beamIntegr,
                  CrdTransf& theTransf,
@@ -133,24 +133,22 @@ CreateExactFrame(int tag,
   // }
 
   //
-  if (sections.size() < nodev.size()-1)
-    for (unsigned i = 0; i < nodev.size()-1; ++i)
+  if (sections.size() < nen-1)
+    for (unsigned i = 0; i < nen-1; ++i)
       sections.push_back(sections[0]);
 
-  unsigned nen = nodev.size();
-  if (nen < 2 || nen > MAX_NEN) {
-      opserr << OpenSees::PromptValueError 
-              << "invalid number of nodes for ExactFrame; got " << nen
-              << OpenSees::SignalMessageEnd;
-      return nullptr;
+  if (nen < 2u || nen > FRAME_MAX_NEN) {
+    opserr << OpenSees::PromptValueError 
+            << "invalid number of nodes for ExactFrame; got " << nen
+            << OpenSees::SignalMessageEnd;
+    return nullptr;
   }
-  Unroll<2,MAX_NEN+1>([&](auto nn) constexpr {
+  Unroll<2,FRAME_MAX_NEN+1>([&](auto nn) constexpr {
     if (nn.value == nen) {
       std::array<int, nn.value> nodes;
       std::copy_n(nodev.begin(), nn.value, nodes.begin());
       Unroll<0,2>([&](auto nwm) constexpr {
         if (nwm.value+6 == ndf) {
-          // element = new ExactFrame3d<nn.value, nwm.value>(tag, nodes, sections.data(), theTransf);
           if (exact_version == ExactFrameElement::SimoNoTransformation) {
             element = new ExactFrame3d<nn.value, nwm.value>(tag, nodes, sections.data(), theTransf);
             return;

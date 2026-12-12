@@ -20,7 +20,6 @@
 // Created: 07/99
 //
 #include <Logging.h>
-#include <iostream>
 #include <ModelRegistry.h>
 #include "uniaxial.hpp"
 #include <packages.h>
@@ -33,9 +32,9 @@
 #include <Steel03.h>                 // KM
 
 #include <SelfCenteringMaterial.h> //JAE
-#include <SmoothPSConcrete.h>      //Quan & Michele
-#include <SteelBRB.h>              //Quan & Michele
-#include <SteelMP.h>               //Quan & Michele
+#include <SmoothPSConcrete.h>
+#include <SteelBRB.h>
+#include <SteelMP.h>
 #include <SMAMaterial.h> // Davide Fugazza
 
 #include <string.h>
@@ -44,9 +43,11 @@
 
 class G3_Runtime;
 
-extern "C" int OPS_ResetInputNoBuilder(ClientData clientData,
-                                       Tcl_Interp *interp, int cArg, int mArg,
-                                       TCL_Char ** const argv, Domain *domain);
+
+int OPS_ResetInputNoBuilder(Tcl_Interp *interp,
+                            ArgSize cArg, 
+                            ArgSize mArg,
+                            TCL_Char ** const argv);
 
 
 
@@ -75,18 +76,12 @@ static UniaxialPackageCommand *theUniaxialPackageCommands = NULL;
 //
 // external functions
 //
-UniaxialMaterial *TclBasicBuilder_addPyTzQzMaterial(ClientData,
-                                                    Tcl_Interp *,
-                                                    int argc, TCL_Char ** const argv,
-                                                    Domain *);
 
 UniaxialMaterial *TclBasicBuilder_FRPCnfinedConcrete(ClientData,
                                                      Tcl_Interp *,
-                                                     int argc, TCL_Char ** const argv,
+                                                     ArgSize argc, TCL_Char ** const argv,
                                                      Domain *);
 
-UniaxialMaterial *TclBasicBuilder_addDegradingMaterial(ClientData, Tcl_Interp *,
-                                                       int, TCL_Char **);
 
 
 
@@ -99,7 +94,6 @@ XaraCmd_uniaxialMaterial(ClientData clientData,
 
   assert(clientData != nullptr);
   ModelRegistry *builder = static_cast<ModelRegistry*>(clientData);
-  Domain *theDomain = builder->getDomain();
 
 
   // Make sure there is a minimum number of arguments
@@ -110,7 +104,7 @@ XaraCmd_uniaxialMaterial(ClientData clientData,
     return TCL_ERROR;
   }
 
-  OPS_ResetInputNoBuilder(clientData, interp, 2, argc, argv, theDomain);
+  OPS_ResetInputNoBuilder(interp, 2, argc, argv);
 
 
   auto tcl_cmd = UniaxialLibrary.find(std::string(argv[1]));
@@ -152,11 +146,6 @@ XaraCmd_uniaxialMaterial(ClientData clientData,
 #endif
 
 
-
-  // Py, Tz, Qz models
-  if (theMaterial == nullptr)
-    theMaterial = TclBasicBuilder_addPyTzQzMaterial(clientData, interp, argc, argv, theDomain);
-
   // // LimitState
   // if (theMaterial == 0)
   //   theMaterial = Tcl_AddLimitStateMaterial(clientData, interp, argc, argv);
@@ -177,32 +166,6 @@ XaraCmd_uniaxialMaterial(ClientData clientData,
       } else
         matCommands = matCommands->next;
     }
-  }
-
-  //
-  // check to see if element is a procedure
-  //   the proc may already have been loaded from a package or may exist in a
-  //   package yet to be loaded
-  //
-  if (theMaterial == nullptr) {
-#if 0
-    //
-    // maybe material in a routine
-    //
-    char *matType = new char[strlen(argv[1]) + 1];
-    strcpy(matType, argv[1]);
-    matObj *matObject = OPS_GetMaterialType(matType, strlen(matType));
-
-    delete[] matType;
-
-    if (matObject != 0) {
-
-      theMaterial = Tcl_addWrapperUniaxialMaterial(matObject, clientData, interp, argc, argv);
-
-      if (theMaterial == 0)
-        delete matObject;
-    }
-#endif
   }
 
   //

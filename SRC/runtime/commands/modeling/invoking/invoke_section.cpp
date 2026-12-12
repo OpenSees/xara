@@ -11,10 +11,8 @@
 
 #include <Parsing.h>
 #include <Logging.h>
-#include <string.h>
 #include <assert.h>
 
-#include <tcl.h>
 #include <Vector.h>
 #include <VectorND.h>
 #include <DummyStream.h>
@@ -34,7 +32,7 @@ using namespace OpenSees;
 
 // invoke Section $tag $commands
 int
-TclCommand_useCrossSection(ClientData clientData, Tcl_Interp *interp, Tcl_Size argc, TCL_Char ** const argv)
+TclCommand_useCrossSection(ClientData clientData, Tcl_Interp *interp, ArgSize argc, TCL_Char ** const argv)
 {
 
   assert(clientData != nullptr);
@@ -45,7 +43,8 @@ TclCommand_useCrossSection(ClientData clientData, Tcl_Interp *interp, Tcl_Size a
   if (theSection == nullptr) {
     opserr << OpenSees::PromptValueError << "no section found with tag '" << argv[2] << "'\n";
     return TCL_ERROR;
-  } else {
+  }
+  else {
     // theSection = theSection->getCopy();
   }
 
@@ -86,7 +85,7 @@ TclCommand_useCrossSection(ClientData clientData, Tcl_Interp *interp, Tcl_Size a
 
 static int
 SectionTest_setStrainSection(ClientData clientData, Tcl_Interp *interp,
-                                  Tcl_Size argc, TCL_Char ** const argv)
+                                  ArgSize argc, TCL_Char ** const argv)
 {
   assert(clientData != nullptr);
   SectionForceDeformation *theSection = (SectionForceDeformation*)clientData;
@@ -121,7 +120,7 @@ SectionTest_setStrainSection(ClientData clientData, Tcl_Interp *interp,
 
 static int
 SectionTest_Commit(ClientData clientData, Tcl_Interp *interp,
-                    Tcl_Size argc, TCL_Char ** const argv)
+                    ArgSize argc, TCL_Char ** const argv)
 {
   SectionForceDeformation *theSection = (SectionForceDeformation*)clientData;
   const int status = theSection->commitState();
@@ -132,9 +131,10 @@ SectionTest_Commit(ClientData clientData, Tcl_Interp *interp,
   return TCL_OK;
 }
 
+
 static int
 SectionTest_getStressSection(ClientData clientData, Tcl_Interp *interp,
-                             Tcl_Size argc, TCL_Char ** const argv)
+                             ArgSize argc, TCL_Char ** const argv)
 {
   SectionForceDeformation *theSection = (SectionForceDeformation*)clientData;
   const Vector &stress = theSection->getStressResultant();
@@ -149,7 +149,7 @@ SectionTest_getStressSection(ClientData clientData, Tcl_Interp *interp,
 
 static int
 SectionTest_getTangSection(ClientData clientData, Tcl_Interp *interp,
-                                Tcl_Size argc, TCL_Char ** const argv)
+                                ArgSize argc, TCL_Char ** const argv)
 {
   SectionForceDeformation *theSection = (SectionForceDeformation*)clientData;
 
@@ -167,7 +167,7 @@ SectionTest_getTangSection(ClientData clientData, Tcl_Interp *interp,
 
 static int
 SectionTest_getResponseSection(ClientData clientData, Tcl_Interp *interp,
-                                    Tcl_Size argc, TCL_Char ** const argv)
+                                    ArgSize argc, TCL_Char ** const argv)
 {
   SectionForceDeformation *theSection = (SectionForceDeformation*)clientData;
   DummyStream dummy;

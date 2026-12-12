@@ -114,10 +114,10 @@ Node::Node(int tag, int theClassTag)
   theNodalThermalActionPtr = 0;
 }
 
-Node::Node(int tag, int ndof, double Crd1)
+Node::Node(int tag, int ndof, double x)
 :TaggedObject(tag),MovableObject(NOD_TAG_Node),
  numberDOF(ndof), theDOF_GroupPtr(0),
- coord_data{Crd1, 0,0}, xyz(coord_data, 1),
+ coord_data{x, 0,0}, xyz(coord_data, 1),
  position_inertia{0.0}, 
  // State
  commitDisp(0), commitVel(0), commitAccel(0),
@@ -139,12 +139,12 @@ Node::Node(int tag, int ndof, double Crd1)
 }
 
 
-//  Node(int tag, int ndof, double Crd1, double yCrd);
-//      constructor for 2d nodes
-Node::Node(int tag, int ndof, double Crd1, double Crd2)
+// constructor for 2D
+Node::Node(int tag, int ndof, double x1, double x2)
 :TaggedObject(tag), MovableObject(NOD_TAG_Node),
  numberDOF(ndof), theDOF_GroupPtr(0),
- coord_data{Crd1, Crd2, 0}, xyz(coord_data, 2),
+ coord_data{x1, x2, 0}, 
+ xyz(coord_data, 2),
  position_inertia{0.0}, 
  // State
  commitDisp(0), commitVel(0), commitAccel(0),
@@ -152,7 +152,8 @@ Node::Node(int tag, int ndof, double Crd1, double Crd2)
  incrDeltaDisp(0),
  disp(0), vel(0), accel(0), 
  rotation(nullptr),
- R(0), mass(0), unbalLoadWithInertia(0), alphaM(0.0), theEigenvectors(0),
+ R(0), mass(0), unbalLoadWithInertia(0), 
+ alphaM(0.0), theEigenvectors(0),
  index(-1),
  reaction(0)
 {
@@ -163,17 +164,17 @@ Node::Node(int tag, int ndof, double Crd1, double Crd2)
   parameterID = 0;
 
   theNodalThermalActionPtr = 0;
-
 }
 
 
-//  Node(int tag, int ndof, double Crd1, double Crd2, double zCrd);
-//      constructor for 3d nodes
-
- Node::Node(int tag, int ndof, double Crd1, double Crd2, double Crd3, Rotations::Parameters rotationType)
+// constructor for 3d
+Node::Node(int tag, int ndof, 
+           double x1, double x2, double x3, 
+           Rotations::Parameters rtype,
+           Rotations::Parameters mtype)
 :TaggedObject(tag), MovableObject(NOD_TAG_Node),
  numberDOF(ndof), theDOF_GroupPtr(0),
- coord_data{Crd1, Crd2, Crd3}, xyz(coord_data, 3), 
+ coord_data{x1, x2, x3}, xyz(coord_data, 3), 
  position_inertia{0.0},  mass(0),
  // State
  commitDisp(0), commitVel(0), commitAccel(0),
@@ -181,19 +182,23 @@ Node::Node(int tag, int ndof, double Crd1, double Crd2)
  incrDeltaDisp(0),
  disp(0), vel(0), accel(0), 
  rotation(nullptr),
- rotationType(rotationType),
+ rotationType(rtype),
+ moment_type(mtype),
  R(0), 
  unbalLoadWithInertia(0), alphaM(0.0), theEigenvectors(0),
  index(-1),
  reaction(0)
 {
+  if (mtype == Rotations::Parameters::None) 
+    moment_type = rtype;
+
   this->createDisp();
   dispSensitivity = 0;
   velSensitivity = 0;
   accSensitivity = 0;
   parameterID = 0;
 
-  theNodalThermalActionPtr = 0;//Added by Liming for initializing NodalLoadPointer, [SIF]
+  theNodalThermalActionPtr = 0;
 
   if (rotationType != Rotations::Parameters::None) {
     rotation = new Versor[2];
@@ -225,7 +230,7 @@ Node::Node(const Node &otherNode, bool copyMass)
   accSensitivity = 0;
   parameterID = 0;
 
-  theNodalThermalActionPtr = 0;//Added by Liming for initializing NodalLoadPointer, [SIF]
+  theNodalThermalActionPtr = 0;
 
   for (int i=0; i<otherNode.getCrds().Size(); i++)
     coord_data[i] = otherNode.getCrds()(i);
@@ -358,14 +363,6 @@ Node::getDOF_GroupPtr()
 }
 
 
-const Vector &
-Node::getCrds() const
-{
-  // return the vector of nodal coordinates
-  return xyz;
-}
-
-
 
 const Vector &
 Node::getDisp() noexcept
@@ -456,8 +453,34 @@ Node::getCommitRotation()
 }
 
 
+AxisAngle
+Node::getRotationAxis(Rotations::Parameters type)
+{
+  Vector3D theta{};
+  switch (type) {
+    case Rotations::Parameters::None:
+    case Rotations::Parameters::Iter:
+      break;
+    case Rotations::Parameters::Incr: {
+      const Vector &incrDisp = this->getIncrDisp();
+      for (int i = 0; i < 3; i++)
+        theta[i] += incrDisp(i+3);
+      break;
+    }
+    case Rotations::Parameters::Init: {
+      const Vector &trialDisp = this->getTrialDisp();
+      for (int i = 0; i < 3; i++)
+        theta[i] += trialDisp(i+3);
+      break;
+    }
+  }
+  // return dLogSO3(theta);
+  return AxisAngle(theta);
+}
+
+
 Matrix3D
-Node::getRotationTangent(Rotations::Parameters)
+Node::getRotationTangent()
 {
   Vector3D theta{};
   switch (rotationType) {
@@ -477,12 +500,52 @@ Node::getRotationTangent(Rotations::Parameters)
       break;
     }
   }
-  return dLogSO3(theta);
+  // return dLogSO3(theta);
+  return TanSO3(theta,'R');
+}
+
+Matrix3D
+Node::getMomentTransform()
+{
+  Vector3D theta{};
+  switch (moment_type) {
+    case Rotations::Parameters::None:
+    case Rotations::Parameters::Iter:
+      break;
+    case Rotations::Parameters::Incr: {
+      const Vector &incrDisp = this->getIncrDisp();
+      for (int i = 0; i < 3; i++)
+        theta[i] += incrDisp(i+3);
+      break;
+    }
+    case Rotations::Parameters::Init: {
+      const Vector &trialDisp = this->getTrialDisp();
+      for (int i = 0; i < 3; i++)
+        theta[i] += trialDisp(i+3);
+      break;
+    }
+  }
+  return TanSO3(theta,'R');
 }
 
 
+Matrix3D
+Node::getMomentStiffness(const Vector3D& m)
+{
+  switch (moment_type) {
+    case Rotations::Parameters::None:
+    case Rotations::Parameters::Iter:
+      return Matrix3D{};
+
+    case Rotations::Parameters::Incr:
+    case Rotations::Parameters::Init:
+      return dTanSO3(getRotationAxis(moment_type).vector, m, 'L');
+  }
+  return Matrix3D{};
+}
+
 const Vector &
-Node::getTrialVel()
+Node::getTrialVel() noexcept
 {
   if (trialVel == nullptr)
     this->createVel();
@@ -493,7 +556,7 @@ Node::getTrialVel()
 
 
 const Vector &
-Node::getTrialAccel()
+Node::getTrialAccel() noexcept
 {
   if (trialAccel == nullptr)
     this->createAccel();
@@ -507,10 +570,7 @@ Node::setTrialDisp(double value, int dof) noexcept
 {
   // check vector arg is of correct size
   assert(dof >= 0 && dof < numberDOF);
-#if 0
-  if (trialDisp == nullptr)
-    this->createDisp();
-#endif
+
   // perform the assignment .. we don't go through Vector interface
   // as we are sure of size and this way is quicker
   double tDisp = value;
@@ -519,6 +579,7 @@ Node::setTrialDisp(double value, int dof) noexcept
   disp[dof]             = tDisp;
   return 0;
 }
+
 
 int
 Node::setTrialDisp(const Vector &newTrialDisp) noexcept
@@ -532,22 +593,6 @@ Node::setTrialDisp(const Vector &newTrialDisp) noexcept
   du = newTrialDisp;
   du -= this->getTrialDisp();
   return this->incrTrialDisp(du);
-
-#if 0
-  if (trialDisp == 0)
-      this->createDisp();
-#endif
-#if 0
-  // perform the assignment .. we don't go through Vector interface
-  // as we are sure of size and this way is quicker
-  for (int i=0; i<numberDOF; i++) {
-    double tDisp = newTrialDisp(i);
-    disp[i+2*numberDOF] = tDisp - disp[i+numberDOF];
-    disp[i+3*numberDOF] = tDisp - disp[i];
-    disp[i] = tDisp;
-  }
-  return 0;
-#endif
 }
 
 int
@@ -559,7 +604,7 @@ Node::setTrialVel(const Vector &newTrialVel)
   // construct memory and Vectors for trial and committed
   // accel on first call to this method, getTrialVEl(),
   // getVEl(), or incrTrialVel()
-  if (trialVel == 0)
+  if (trialVel == nullptr)
     this->createVel();
 
   // set the trial quantities
@@ -596,30 +641,18 @@ Node::incrTrialDisp(const Vector &incrDispl) noexcept
   }
 
   if (rotation != nullptr && this->getNumberDOF() >= 6) [[likely]] {
-    // Vector3D theta;
-    // for (int i = 0; i < 3; i++)
-    //   theta[i] = disp[3*numberDOF+3+i];
-    // Matrix3D R = ExpSO3(theta)*MatrixFromVersor(rotation[1]);
-    // rotation[1] = Versor::from_matrix(R);
     switch (rotationType) {
       case Rotations::Parameters::None:
       case Rotations::Parameters::Iter:
         rotation[1] = Versor::from_vector(&disp[3*numberDOF+3]) * rotation[1];
         rotation[1].normalize();
         break;
-      case Rotations::Parameters::Incr: {
-        Vector3D theta{};
-        for (int i = 0; i < 3; i++)
-          theta[i] += incrDispl(i+3);
-        rotation[1] = Versor::from_matrix(ExpSO3(theta)*MatrixFromVersor(rotation[0]));
+      case Rotations::Parameters::Incr:
+        rotation[1] = Versor::from_vector(&disp[2*numberDOF+3]) * rotation[0];
         rotation[1].normalize();
         break;
-      }
       case Rotations::Parameters::Init: {
-        Vector3D theta = VectorFromVersor(rotation[0]);
-        for (int i = 0; i < 3; i++)
-          theta[i] += incrDispl(i+3);
-        rotation[1] = Versor::from_matrix(ExpSO3(theta)*MatrixFromVersor(rotation[0]));
+        rotation[1] = Versor::from_vector(&disp[3]);
         break;
       }
     }
@@ -1145,7 +1178,7 @@ Node::createDisp()
 
 
 int
-Node::createVel()
+Node::createVel() noexcept
 {
   // Use {} to allocate zero-initialized space for the data
   vel       = new double[2*numberDOF]{};
@@ -1155,7 +1188,7 @@ Node::createVel()
 }
 
 int
-Node::createAccel()
+Node::createAccel() noexcept
 {
   // Use {} to allocate zero-initialized space for the data
   accel       = new double[2*numberDOF]{};

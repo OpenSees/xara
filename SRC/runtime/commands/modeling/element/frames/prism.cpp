@@ -24,6 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <element/utilities.h>
 #include <Logging.h>
 #include <Parsing.h>
 #include <ArgumentTracker.h>
@@ -60,43 +61,11 @@
 //   element elasticBeamColumn $eleTag $iNode $jNode $secTag $transfTag <-mass $massDens> <-cMass>
 //
 
-
-static inline int
-CheckTransformation(Domain& domain, int iNode, int jNode, CrdTransf& transform)
-{
-  Node* ni = domain.getNode(iNode);
-  Node* nj = domain.getNode(jNode);
-  if (ni == nullptr || nj == nullptr) {
-    opserr << OpenSees::PromptValueError << "nodes not found with tags "
-           << iNode << " and " << jNode
-           << OpenSees::SignalMessageEnd;
-  }
-
-  if (transform.initialize(ni, nj) != 0) {
-    if (transform.getInitialLength() <= 0.0) {
-      opserr << OpenSees::PromptModelError 
-            << "element has zero or negative initial length "
-            << transform.getInitialLength()
-            << "; check for duplicate nodes"
-            << OpenSees::SignalMessageEnd;
-    }
-    else {
-      opserr << OpenSees::PromptModelError 
-            << "transformation with tag " << transform.getTag()
-            << " could not be initialized with nodes "
-            << iNode << " and " << jNode
-            << "; check orientation"
-            << OpenSees::SignalMessageEnd;
-    }
-    return TCL_ERROR;
-  }
-  return TCL_OK;
-}
-
+using namespace Xara::Parsing;
 
 template <typename Position, typename Section>
 int
-Parse_ElasticBeam(ClientData clientData, Tcl_Interp *interp, int argc,
+Parse_ElasticBeam(ClientData clientData, Tcl_Interp *interp, ArgSize argc,
                                TCL_Char ** const argv)
 {
 
@@ -152,15 +121,29 @@ Parse_ElasticBeam(ClientData clientData, Tcl_Interp *interp, int argc,
   }
 
   // Parse tag, iNode, jNode
-  int argi = 5;
-  int tag, iNode, jNode, transTag;
+  ArgSize argi = 3;
+  int tag;
   if (Tcl_GetInt(interp, argv[2], &tag) != TCL_OK) {
     opserr << OpenSees::PromptValueError << "invalid tag " << argv[2] << "\n";
     return TCL_ERROR;
   }
 
+  int transTag;
+#if 1
+  int nen = 2;
+  NodePair nodes{};
+  if (ReadNodeList<2>(interp,argc,argv, nodes,nen,argi) != TCL_OK)
+    return TCL_ERROR;
+  if (nen != 2) {
+    opserr << OpenSees::PromptValueError
+          << "expected exactly two nodes\n";
+    return TCL_ERROR;
+  }
+  int iNode = nodes[0];
+  int jNode = nodes[1];
+#else
   {
-    int list_argc;
+    ArgSize list_argc;
     TCL_Char **list_argv;
     if (Tcl_SplitList(interp, argv[3], &list_argc, &list_argv) == TCL_OK && list_argc >= 2) {
       argi -= 1;
@@ -193,15 +176,7 @@ Parse_ElasticBeam(ClientData clientData, Tcl_Interp *interp, int argc,
       }
     }
   }
-  // if (Tcl_GetInt(interp, argv[3], &iNode) != TCL_OK) {
-  //   opserr << OpenSees::PromptValueError << "invalid iNode " << argv[3] << "\n";
-  //   return TCL_ERROR;
-  // }
-  // if (Tcl_GetInt(interp, argv[4], &jNode) != TCL_OK) {
-  //   opserr << OpenSees::PromptValueError << "invalid jNode " << argv[4] << "\n";
-  //   return TCL_ERROR;
-  // }
-
+#endif
   //
   // Parse keyword arguments
   //
@@ -291,35 +266,6 @@ Parse_ElasticBeam(ClientData clientData, Tcl_Interp *interp, int argc,
       argi += 1;
       tracker.consume(Position::Transform);
     }
-#if 0
-    else if (strcmp(argv[argi], "-vertical") == 0) {
-      //
-      // -vertical {$x $y $z}
-      //
-      if (argc < argi + 2) {
-        opserr << OpenSees::PromptValueError
-               << "not enough arguments, expected -vertical $vertical?\n";
-        return TCL_ERROR;
-      }
-      int yargc;
-      TCL_Char ** yargv;
-      if (Tcl_SplitList(interp, argv[argi+1], &yargc, &yargv) != TCL_OK) {
-        opserr << OpenSees::PromptValueError << "could not split list\n";
-        return TCL_ERROR;
-      }
-      Vector3D vertical;
-      for (int j=0; j<3; j++)
-        if (Tcl_GetDouble(interp, yargv[j], &vertical[j]) != TCL_OK) {
-          opserr << OpenSees::PromptValueError << "could not read vector\n";
-          return TCL_ERROR;
-        }
-      theTrans3d = new BasicFrameTransf3d(new LinearFrameTransf<2,6>(0, vertical));
-      builder->addTaggedObject<CrdTransf>(*theTrans3d);
-      Tcl_Free((char *)yargv);
-      argi += 1;
-      tracker.consume(Position::Transform);
-    }
-#endif 
 
     // Mass density
     else if (strcmp(argv[argi], "-mass") == 0) {
@@ -629,15 +575,18 @@ Parse_ElasticBeam(ClientData clientData, Tcl_Interp *interp, int argc,
     else if ((strcmp(argv[1], "PrismFrame") == 0) || (strcmp(argv[1], "ElasticFrame") == 0)) {
 
       theBeam = new PrismFrame2d(tag, beam_data.A, beam_data.E, beam_data.Iz, 
-                                 iNode, jNode, *theTrans2d,
+                                 iNode, jNode, 
+                                 *theTrans2d,
                                  beam_data.thermal_coeff, beam_data.thermal_depth, 
                                  mass, options.mass_type, 
                                  options.relz_flag, 
                                  options.geom_flag);
-    } else {
+    }
+    else {
 
       theBeam = new ElasticBeam2d(tag, beam_data.A, beam_data.E, beam_data.Iz, 
-                                  iNode, jNode, *theTrans2d,
+                                  iNode, jNode, 
+                                  *theTrans2d,
                                   beam_data.thermal_coeff, beam_data.thermal_depth, 
                                   mass, options.mass_type,
                                   options.relz_flag);
@@ -663,7 +612,7 @@ Parse_ElasticBeam(ClientData clientData, Tcl_Interp *interp, int argc,
     if (theTrans3d == nullptr)
       return TCL_ERROR;
 
-    if (CheckTransformation(*builder->getDomain(), iNode, jNode, *theTrans3d) != TCL_OK)
+    if (CheckFrameAxes(*builder->getDomain(), iNode, jNode, *theTrans3d) != TCL_OK)
       return TCL_ERROR;
 
     FrameTransformBuilder* tb = builder->getTypedObject<FrameTransformBuilder>(transTag);
@@ -675,8 +624,8 @@ Parse_ElasticBeam(ClientData clientData, Tcl_Interp *interp, int argc,
 
     if (theSection != nullptr) {
       // now create the beam and add it to the Domain
-      std::array<int, 2> nodes {iNode, jNode};
-      theBeam = new PrismFrame3d(tag, nodes, 
+      theBeam = new PrismFrame3d(tag, 
+                                 nodes, 
                                  *theSection, *tb, 
                                  mass,
                                  options.mass_type,
@@ -688,7 +637,6 @@ Parse_ElasticBeam(ClientData clientData, Tcl_Interp *interp, int argc,
     }
     else {
       if ((strcmp(argv[1], "PrismFrame") == 0) || (strcmp(argv[1], "ElasticFrame") == 0)) {
-        std::array<int, 2> nodes {iNode, jNode};
         theBeam = new PrismFrame3d(tag, 
                                    nodes,
                                    beam_data.A, beam_data.E, beam_data.G, 
@@ -700,15 +648,17 @@ Parse_ElasticBeam(ClientData clientData, Tcl_Interp *interp, int argc,
                                    options.rely_flag,
                                    options.geom_flag,
                                    options.shear_flag);
-
-      } else {
+      }
+      else {
         theBeam = new ElasticBeam3d(tag, 
                                     beam_data.A, beam_data.E, beam_data.G, 
                                     beam_data.J, beam_data.Iy, beam_data.Iz,
                                     iNode, jNode,
                                     *theTrans3d, 
                                     mass, 
-                                    options.mass_type);
+                                    options.mass_type,
+                                    options.relz_flag,
+                                    options.rely_flag);
       }
     }
   }
@@ -726,7 +676,7 @@ Parse_ElasticBeam(ClientData clientData, Tcl_Interp *interp, int argc,
 
 
 int
-TclBasicBuilder_addElasticBeam(ClientData clientData, Tcl_Interp *interp, int argc,
+TclBasicBuilder_addElasticBeam(ClientData clientData, Tcl_Interp *interp, ArgSize argc,
                                TCL_Char ** const argv)
 {
   assert(clientData != nullptr);
