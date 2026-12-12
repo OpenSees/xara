@@ -48,9 +48,9 @@ using Xara::ProcessContext;
 class ModelRegistry {
 public:
 
-  ModelRegistry(Domain &domain, int ndm, int ndf, Rotations::Parameters);
+  ModelRegistry(Domain &domain, int ndm, int ndf, 
+                Rotations::Parameters);
   ~ModelRegistry();
-
 
   int getNDM() const;
   int getNDF() const;
@@ -86,6 +86,8 @@ public:
     // }
     return status;
   }
+
+  void reset();
 
   constexpr static int SilentLookup = 1;
   template <class T>
@@ -151,8 +153,17 @@ public:
     return 0;
   }
 
+  //
+  // Rotations
+  //
   Rotations::Parameters getRotationType() const {return rotation_type;}
+  Rotations::Parameters getMomentType() const {return moment_type;}
 
+  void setRotationType(Rotations::Parameters type) { rotation_type = type;}
+  void setMomentType(Rotations::Parameters type)   { moment_type = type;}
+  //
+  // Tagging
+  //
   int incrNodalLoadTag();
   int decrNodalLoadTag();
   int getNodalLoadTag();
@@ -190,7 +201,7 @@ private:
   bool  section_builder_is_set   = false;
   int   current_section_builder  = 0;
 
-  Rotations::Parameters rotation_type;
+  Rotations::Parameters rotation_type, moment_type;
 
 // OBJECT CONTAINERS
   std::unordered_map<std::string, std::unordered_map<int, TaggedObject*>> m_registry;

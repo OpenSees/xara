@@ -18,10 +18,10 @@
 #include <Channel.h>
 #include <Logging.h>
 #include <Parsing.h>
-// #include <Interpreter.h>
 
 #if defined(XARA_ENABLE_MPI)
 # include <mpi.h>
+# include <MPI_MachineBroker.h>
 #endif
 
 using namespace Xara;
@@ -43,10 +43,10 @@ ProcessContext::ProcessContext()
 #else
 ProcessContext::ProcessContext()
 : m_obroker(new XaraClassBroker())
-, theMachine(m_obroker, 0, nullptr)
+, theMachine(new MPI_MachineBroker(m_obroker, 0, nullptr))
 {
-  int OPS_rank = theMachine.getPID();
-  int OPS_np   = theMachine.getNP();
+  int OPS_rank = theMachine->getPID();
+  int OPS_np   = theMachine->getNP();
 
   if (OPS_rank == 0) {
     opsdbg << "Rank = " << OPS_rank << " / " << OPS_np << "\n";
@@ -56,7 +56,7 @@ ProcessContext::ProcessContext()
 
 
     for (int j=0; j<OPS_np-1; j++) {
-      Channel *otherChannel = theMachine.getRemoteProcess();
+      Channel *otherChannel = theMachine->getRemoteProcess();
       theChannels[j] = otherChannel;
     }
   }
@@ -64,7 +64,7 @@ ProcessContext::ProcessContext()
     theChannels = new Channel *[1];
     numChannels = 1;
 
-    Channel *myChannel = theMachine.getMyChannel();
+    Channel *myChannel = theMachine->getMyChannel();
     theChannels[0] = myChannel;
   }
 }
@@ -72,8 +72,8 @@ ProcessContext::ProcessContext()
 
 ProcessContext::~ProcessContext() 
 {
-  // theMachine.shutdown();
-  // MPI_Finalize();
+  delete [] theChannels;
+  theMachine.reset();
 
   delete m_obroker;
 }
@@ -109,7 +109,7 @@ getPID(ClientData clientData, Tcl_Interp *interp, ArgSize argc, TCL_Char ** cons
 
 
 static int
-getNP(ClientData clientData, Tcl_Interp *interp, int argc, TCL_Char ** const argv)
+getNP(ClientData clientData, Tcl_Interp *interp, ArgSize argc, TCL_Char ** const argv)
 {
   int np = 1;
   // MPI_Comm_size(MPI_COMM_WORLD, &np);

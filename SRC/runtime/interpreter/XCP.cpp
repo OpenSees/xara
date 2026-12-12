@@ -33,6 +33,7 @@ bool
 CheckPolicy(Tcl_Interp* interp, XCP policy)
 {
   // 1) 
+  // TODO: Do this without a getenv call (inside GetCompatibilityVersion)
   OpenSeesVersion version = GetCompatibilityVersion(interp);
   if (version < OpenSeesVersion::X1) {
     return true;

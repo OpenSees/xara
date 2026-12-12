@@ -11,6 +11,7 @@
 #pragma once
 #include <stdio.h>
 #include <tcl.h>
+#include <OpenSeesVersion.h>
 
 class Domain;
 class ModelRegistry;
@@ -26,6 +27,8 @@ class G3_Runtime {
 public:
 
   Tcl_Interp     *m_interp = nullptr;
+
+  Xara::OpenSeesVersion m_version = Xara::OpenSeesVersion::XaraLatest;
 
 // MODEL BUILDING
   ModelRegistry *m_builder = nullptr;

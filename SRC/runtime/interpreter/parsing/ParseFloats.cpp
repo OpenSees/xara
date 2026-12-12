@@ -4,16 +4,44 @@
 #include <vector> 
 #include <string>
 
+#include <cstring>
+#if defined(_MSC_VER) && !defined(strcasecmp)
+#  include <string.h>
+#  define strcasecmp _stricmp
+#else
+#  include <strings.h>
+#endif
+
+#include <tcl.h>
+
+namespace Xara {
+
 bool
-string_to_double(const std::string& text, double& num) 
+ArgMatch(const char* const s1, const char* const s2)
+{
+  return std::strcmp(s1, s2) == 0;
+}
+
+
+bool
+ArgMatch(Tcl_Obj* o1, const char* const s2)
+{
+  return std::strcmp(Tcl_GetString(o1), s2) == 0;
+}
+
+
+}
+
+static int
+ReadFloat(const std::string& text, double& num)
 {
   num = 0.0;
   try {
     num = std::stod(text);
-    return true;
+    return TCL_OK;
   }
   catch (...) {
-    return false;
+    return TCL_ERROR;
   }
 }
 
@@ -27,12 +55,12 @@ SplitFloatList(const std::string& text, char sep, std::vector<double>& out)
 
   std::size_t start = 0, end = 0;
 
-  double value;
   while (true) {
     end = text.find(sep, start);
     if (end == std::string::npos) {
+      double value;
       if (start < text.size()) {
-        if (!string_to_double(text.substr(start), value))
+        if (ReadFloat(text.substr(start), value) != TCL_OK)
           return false;
         out.push_back(value);
       }
@@ -40,7 +68,8 @@ SplitFloatList(const std::string& text, char sep, std::vector<double>& out)
     }
     std::string subs = text.substr(start, end - start);
     if (subs.size() > 0) {
-      if (!string_to_double(subs, value))
+      double value;
+      if (ReadFloat(subs, value) != TCL_OK)
         return false;
       out.push_back(value);
     }
@@ -48,3 +77,38 @@ SplitFloatList(const std::string& text, char sep, std::vector<double>& out)
   }
   return true;
 }
+
+// #include <Domain.h>
+// #include <Logging.h>
+// #include <Node.h>
+// int
+// CheckNodes(Tcl_Interp* interp, Domain* domain, int nc, int* nv, int nu[2], int ns[2])
+// {
+//   for (int i=0; i<nc; i++) {
+//     Node* node = domain->getNode(nv[i]);
+//     if (node == nullptr) {
+//       opserr << OpenSees::PromptModelError << "Node " << nv[i] << "does not exist"
+//              << OpenSees::SignalMessageEnd;
+//       return TCL_ERROR;
+//     }
+
+//     const int ndf = node->getNumberDOF();
+//     if (ndf < nu[0] || ndf > nu[1]) {
+//       opserr << OpenSees::PromptModelError
+//              << "Unsupported number of DOFS at node " << nv[i]
+//              << OpenSees::SignalMessageEnd;
+//       return TCL_ERROR;
+//     }
+
+//     const int ndm = node->getCrds().Size();
+//     if (ndm < ns[0] || ndm > ns[1]) {
+//       opserr << OpenSees::PromptModelError
+//              << "Unsupported spatial dimension at node " << nv[i]
+//              << OpenSees::SignalMessageEnd;
+//       return TCL_ERROR;
+//     }
+//   }
+//   return TCL_OK;
+// }
+
+

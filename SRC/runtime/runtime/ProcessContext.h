@@ -17,8 +17,8 @@
 
 #include <vector>
 #include <runtime/interpreter/Interpreter.h>
-#include <MPI_MachineBroker.h>
-class MPI_MachineBroker;
+#include <MachineBroker.h>
+#include <memory>
 
 class XaraClassBroker;
 class Channel;
@@ -32,13 +32,8 @@ class ProcessContext {
 public:
   ProcessContext();
   ~ProcessContext();
-#if defined(XARA_ENABLE_MPI)
-  int getProcessID() {return theMachine.getPID();}
-  int getProcessCount() {return theMachine.getNP();}
-#else 
-  int getProcessID() {return 0;}
-  int getProcessCount() {return 1;}
-#endif
+  int getProcessID() {return theMachine ? theMachine->getPID() : 0;}
+  int getProcessCount() {return theMachine ? theMachine->getNP() : 1;}
 
   Channel** getChannels() const {return theChannels;}
   int getNumChannels() const {return numChannels;}
@@ -48,12 +43,8 @@ public:
 
 private:
   XaraClassBroker *m_obroker;
-// TODO: This cant be conditionally compiled,
-// because ProcessContext.h is known to ModelRegistry
-// which is compiled only once in target Xara_InterpreterCore
-#if defined(XARA_ENABLE_MPI)
-  MPI_MachineBroker theMachine;
-#endif
+  // ModelRegistry embeds this context and is compiled once for both runtimes.
+  std::unique_ptr<MachineBroker> theMachine;
   Channel** theChannels;
   int numChannels;
 };
