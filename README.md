@@ -1,7 +1,7 @@
 
 
 <p align="center">
-  <a href="https://xara.so/">
+  <a href="https://xara.dev/">
     <img src="https://raw.githubusercontent.com/STAIRLab/xara-docs/master/source/_static/images/xara-chi.png" alt="xara logo" width="150" >
   </a>
 </p>
