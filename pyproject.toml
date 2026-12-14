@@ -65,7 +65,7 @@ tcl = ["tcinter>=0.6"]
 
 [project.urls]
 Repository = "https://github.com/OpenSees/xara"
-Documentation = "https://xara.so"
+Documentation = "https://xara.dev"
 #Examples = "https://gallery.stairlab.io"
 
 [build-system]
