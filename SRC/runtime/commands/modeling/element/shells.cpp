@@ -129,7 +129,7 @@ TclBasicBuilder_addShell(ClientData clientData, Tcl_Interp *interp, ArgSize argc
     nen = it->second;
 
   int argi = 3;
-#if 1
+
   // read up to the highes number of nodes any shell might have: 9
   std::array<int,9> multi_nodes{};
   {
@@ -142,55 +142,6 @@ TclBasicBuilder_addShell(ClientData clientData, Tcl_Interp *interp, ArgSize argc
       return TCL_ERROR;
     }
   }
-#else
-  // Parse node tags
-  std::vector<int> multi_nodes;
-  {
-    ArgSize list_argc;
-    TCL_Char **list_argv;
-    if (Tcl_SplitList(interp, argv[argi], &list_argc, &list_argv) == TCL_OK && list_argc >= 2) {
-      for (int i = 0; i < list_argc; ++i) {
-        int node;
-        if (Tcl_GetInt(interp, list_argv[i], &node) != TCL_OK) {
-          opserr << OpenSees::PromptValueError 
-                 << "invalid node " << list_argv[i]
-                 << "\n";
-          return TCL_ERROR;
-        }
-        multi_nodes.push_back(node); 
-      }
-      nen = multi_nodes.size();
-      Tcl_Free((char *)list_argv);
-      argi += 1;
-    }
-    else {
-      if (nen == -1) {
-        opserr << OpenSees::PromptValueError 
-               << "Nodes must be supplied in a list for element type " 
-               << argv[1] 
-               << "\n";
-        return TCL_ERROR;
-      }
-      if (argi + nen > argc) {
-        opserr << OpenSees::PromptValueError 
-               << "expected " << nen << " nodes for element type " 
-               << argv[1] 
-               << OpenSees::SignalMessageEnd;
-        return TCL_ERROR;
-      }
-      for (int i=0; i<nen; i++) {
-        int node;
-        if (Tcl_GetInt(interp, argv[argi++], &node) != TCL_OK) {
-          opserr << OpenSees::PromptValueError 
-                 << "invalid node tag " << argv[argi-1] 
-                 << OpenSees::SignalMessageEnd;
-          return TCL_ERROR;
-        }
-        multi_nodes.push_back(node);
-      }
-    }
-  }
-#endif
 
   // Section/Material
   int mat_tag;

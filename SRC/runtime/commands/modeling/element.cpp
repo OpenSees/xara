@@ -289,8 +289,8 @@ XaraCmd_addMultipleShearSpring(ClientData context, Tcl_Interp *interp,
     opserr << OpenSees::PromptValueError 
            << "insufficient arguments\n";
     ifNoError = false;
-
-  } else {
+  }
+  else {
 
     // argv[2~5]
     if (Tcl_GetInt(interp, argv[2], &eleTag) != TCL_OK) {
@@ -394,7 +394,7 @@ XaraCmd_addMultipleShearSpring(ClientData context, Tcl_Interp *interp,
 
         i += 3;
 
-      } else if (strcmp(argv[i], "-mass") == 0 && (i + 1) <= (argc - 1)) { 
+      } else if (ArgMatch(argv[i], "-mass") && (i + 1) <= (argc - 1)) { 
         // <-mass m?>
 
         if (Tcl_GetDouble(interp, argv[i + 1], &mass) != TCL_OK || mass <= 0) {
@@ -403,8 +403,8 @@ XaraCmd_addMultipleShearSpring(ClientData context, Tcl_Interp *interp,
         }
 
         i += 1;
-
-      } else if (strcmp(argv[i], "-lim") == 0 && (i + 1) <= (argc - 1)) {
+      }
+      else if (ArgMatch(argv[i], "-lim") && (i + 1) <= (argc - 1)) {
         // <-lim limDisp?>
 
         if (Tcl_GetDouble(interp, argv[i + 1], &limDisp) != TCL_OK || limDisp < 0) {
@@ -413,9 +413,8 @@ XaraCmd_addMultipleShearSpring(ClientData context, Tcl_Interp *interp,
         }
 
         i += 1;
-
-      } else { // invalid option
-
+      }
+      else { // invalid option
         opserr << OpenSees::PromptValueError << "invalid optional arguments \n";
         ifNoError = false;
         break;
@@ -559,7 +558,7 @@ TclBasicBuilder_addMultipleNormalSpring(ClientData clientData, Tcl_Interp *inter
 
       double value;
 
-      if (strcmp(argv[i], "-mat") == 0 &&
+      if (ArgMatch(argv[i], "-mat") &&
           (i + 1) <= (argc - 1)) { // -mat matTag?
 
         if (Tcl_GetInt(interp, argv[i + 1], &matTag) != TCL_OK) {
@@ -573,10 +572,9 @@ TclBasicBuilder_addMultipleNormalSpring(ClientData clientData, Tcl_Interp *inter
 
         recvMat++;
         i += 1;
-
-      } else if (strcmp(argv[i], "-shape") == 0 &&
-                 (i + 1) <= (argc - 1)) { // -shape shape?
-
+      }
+      else if (ArgMatch(argv[i], "-shape") && (i + 1) <= (argc - 1)) {
+        // -shape shape?
         if (strcmp(argv[i + 1], "round") == 0) {
           shape = 1; // round shape
         } else if (strcmp(argv[i + 1], "square") == 0) {
@@ -591,7 +589,7 @@ TclBasicBuilder_addMultipleNormalSpring(ClientData clientData, Tcl_Interp *inter
         recvShape++;
         i += 1;
 
-      } else if (strcmp(argv[i], "-size") == 0 &&
+      } else if (ArgMatch(argv[i], "-size") &&
                  (i + 1) <= (argc - 1)) { // -size size?
 
         if (Tcl_GetDouble(interp, argv[i + 1], &size) != TCL_OK || size <= 0) {
@@ -601,7 +599,7 @@ TclBasicBuilder_addMultipleNormalSpring(ClientData clientData, Tcl_Interp *inter
         recvSize++;
         i += 1;
 
-      } else if (strcmp(argv[i], "-lambda") == 0 &&
+      } else if (ArgMatch(argv[i], "-lambda") &&
                  (i + 1) <= (argc - 1)) {
         // <-lambda lambda?>
 
@@ -871,8 +869,8 @@ TclBasicBuilder_addKikuchiBearing(ClientData clientData, Tcl_Interp *interp,
 
         recvShape++;
         i += 1;
-
-      } else if (strcmp(argv[i], "-size") == 0 && (i + 2) <= (argc - 1)) { 
+      }
+      else if (strcmp(argv[i], "-size") == 0 && (i + 2) <= (argc - 1)) { 
         // -size size? totalRubber?
 
         if (Tcl_GetDouble(interp, argv[i + 1], &size) != TCL_OK || size <= 0) {
@@ -1451,6 +1449,7 @@ TclBasicBuilder_addYamamotoBiaxialHDR(ClientData clientData, Tcl_Interp *interp,
   return TCL_OK;
 }
 
+
 int
 TclBasicBuilder_addWheelRail(ClientData clientData, Tcl_Interp *interp, ArgSize argc,
                              TCL_Char ** const argv)
@@ -1532,35 +1531,32 @@ TclBasicBuilder_addWheelRail(ClientData clientData, Tcl_Interp *interp, ArgSize 
     }
 
     if (Tcl_GetDouble(interp, argv[8 + eleArgStart], &pE) != TCL_OK) {
-      opserr << OpenSees::PromptValueError << "invalid pE - WheelRail " << pTag
-             << " iNode jNode A E I\n";
+      opserr << OpenSees::PromptValueError << "invalid pE " << OpenSees::SignalMessageEnd;
       return TCL_ERROR;
     }
 
     if (Tcl_GetDouble(interp, argv[9 + eleArgStart], &pA) != TCL_OK) {
-      opserr << OpenSees::PromptValueError << "invalid pA - WheelRail " << pTag
-             << " iNode jNode A E I\n";
+      opserr << OpenSees::PromptValueError << "invalid pA" << OpenSees::SignalMessageEnd;
       return TCL_ERROR;
     }
 
     if (Tcl_GetInt(interp, argv[10 + eleArgStart], &transTag) != TCL_OK) {
-      opserr << OpenSees::PromptValueError << "invalid transTag - WheelRail " << pTag
-             << " iNode jNode A E I\n";
+      opserr << OpenSees::PromptValueError << "invalid transTag" << OpenSees::SignalMessageEnd;
       return TCL_ERROR;
     }
     CrdTransf *theTransRWheel = builder->getTypedObject<CrdTransf>(transTag);
 
     if (Tcl_GetInt(interp, argv[11 + eleArgStart], &pnLoad) != TCL_OK) {
-      opserr << OpenSees::PromptValueError << "invalid I - WheelRail " << pTag
-             << " iNode jNode A E I\n";
+      opserr << OpenSees::PromptValueError << "invalid pnLoad " << OpenSees::SignalMessageEnd;
       return TCL_ERROR;
     }
+
     //----------------------------------
     Vector *pNodeList = nullptr;
     Vector *pDeltaYList = nullptr;
     Vector *pDeltaYLocationList = nullptr;
 
-    if (strcmp(argv[12 + eleArgStart], "-NodeList") == 0) {
+    if (ArgMatch(argv[12 + eleArgStart], "-NodeList")) {
       ArgSize pathSize;
       TCL_Char **pathStrings;
 
@@ -1583,7 +1579,7 @@ TclBasicBuilder_addWheelRail(ClientData clientData, Tcl_Interp *interp, ArgSize 
         (*pNodeList)(i) = value;
       }
     }
-    if (strcmp(argv[14 + eleArgStart], "-DeltaYList") == 0) {
+    if (ArgMatch(argv[14 + eleArgStart], "-DeltaYList")) {
       ArgSize pathSize;
       TCL_Char **pathStrings;
       if (Tcl_SplitList(interp, argv[15 + eleArgStart], &pathSize, &pathStrings) !=
@@ -1605,7 +1601,7 @@ TclBasicBuilder_addWheelRail(ClientData clientData, Tcl_Interp *interp, ArgSize 
         (*pDeltaYList)(i) = value;
       } // for
     }
-    if (strcmp(argv[16 + eleArgStart], "-LocationList") == 0) {
+    if (ArgMatch(argv[16 + eleArgStart], "-LocationList")) {
       ArgSize pathSize;
       TCL_Char **pathStrings;
       if (Tcl_SplitList(interp, argv[17 + eleArgStart], &pathSize, &pathStrings) !=
@@ -1631,9 +1627,7 @@ TclBasicBuilder_addWheelRail(ClientData clientData, Tcl_Interp *interp, ArgSize 
                                pI, pE, pA, theTransRWheel, pnLoad, pNodeList,
                                pDeltaYList, pDeltaYLocationList);
 
-  } 
-  // -- End of a 2D wheel-rail element(By Quan Gu, Yongdou Liu, et al.) on 2018/10/29
-
+  }
   else if (ndm == 3) {
     opserr << OpenSees::PromptValueError 
            << "Unimplemented." 

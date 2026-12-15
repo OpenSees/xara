@@ -136,6 +136,11 @@ G3Parse_newLinearSOE(ClientData clientData, Tcl_Interp* interp,
   else if (strcasecmp(argv[1], "mumps") == 0) {
     return TclDispatch_newMumpsLinearSOE(clientData, interp, argc, argv);
   }
+#  if !defined(XARA_USE_PARALLEL_MUMPS)
+  else if (sys_name == "mumps02") {
+    return TclDispatch_newMumps02LinearSOE(clientData, interp, argc, argv);
+  }
+#  endif
 #endif
 
   else if ((strcasecmp(argv[1], "Umfpack")==0) || (strcasecmp(argv[1], "umfpack02")==0)) {

@@ -666,40 +666,6 @@ TclBasicBuilder_addForceBeamColumn(ClientData clientData, Tcl_Interp *interp,
   }
   unsigned nen = nrn;
 
-  // ArgSize argi = 5;
-  // std::vector<int> multi_nodes;
-  // {
-  //   ArgSize list_argc;
-  //   TCL_Char **list_argv;
-  //   if (Tcl_SplitList(interp, argv[3], &list_argc, &list_argv) == TCL_OK && list_argc >= 2) {
-  //     argi -= 1;
-
-  //     for (int i = 0; i < list_argc; ++i) {
-  //       int node;
-  //       if (Tcl_GetInt(interp, list_argv[i], &node) != TCL_OK) {
-  //         opserr << OpenSees::PromptValueError << "invalid node\n";
-  //         return TCL_ERROR;
-  //       }
-  //       multi_nodes.push_back(node); 
-  //     }
-  //     Tcl_Free((char *)list_argv);
-  //   }
-  //   else {
-  //     int iNode, jNode;
-  //     if (Tcl_GetInt(interp, argv[3], &iNode) != TCL_OK) {
-  //       opserr << OpenSees::PromptValueError << "invalid iNode\n";
-  //       return TCL_ERROR;
-  //     }
-  
-  //     if (Tcl_GetInt(interp, argv[4], &jNode) != TCL_OK) {
-  //       opserr << OpenSees::PromptValueError << "invalid jNode\n";
-  //       return TCL_ERROR;
-  //     }
-  //     multi_nodes.push_back(iNode);
-  //     multi_nodes.push_back(jNode);
-  //   }
-  // }
-
   int max_iter = 10;
   double tol  = 1.0e-12;
   double mass = 0.0;

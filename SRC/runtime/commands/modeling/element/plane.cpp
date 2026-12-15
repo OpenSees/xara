@@ -991,6 +991,7 @@ TclBasicBuilder_addFourNodeQuadWithSensitivity(ClientData clientData,
     opserr << OpenSees::PromptValueError << "invalid element tag" << "\n";
     return TCL_ERROR;
   }
+
   if (Tcl_GetInt(interp, argv[1 + argStart], &iNode) != TCL_OK) {
     opserr << OpenSees::PromptValueError 
            << "invalid node "
@@ -998,7 +999,6 @@ TclBasicBuilder_addFourNodeQuadWithSensitivity(ClientData clientData,
            << OpenSees::SignalMessageEnd;
     return TCL_ERROR;
   }
-
   if (Tcl_GetInt(interp, argv[2 + argStart], &jNode) != TCL_OK) {
     opserr << OpenSees::PromptValueError << "invalid node\n";
     return TCL_ERROR;
@@ -1013,6 +1013,7 @@ TclBasicBuilder_addFourNodeQuadWithSensitivity(ClientData clientData,
     opserr << OpenSees::PromptValueError << "invalid node\n";
     return TCL_ERROR;
   }
+
 
   if (ReadFloat(interp, argv[5 + argStart], &thickness) != TCL_OK) {
     opserr << OpenSees::PromptValueError << "invalid thickness\n";

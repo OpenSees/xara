@@ -32,8 +32,6 @@
 #  include <strings.h>
 #endif
 
-// TODO
-// #define strcmp strcasecmp
 #include <ModelRegistry.h>
 #include <elementAPI.h>
 #include <Parsing.h>
