@@ -55,11 +55,11 @@ class Timer
     Timer();    
     virtual ~Timer();
 
-    void start(void);
-    void pause(void);
-    double getReal(void) const;
-    double getCPU(void) const;
-    int getNumPageFaults(void) const;
+    void start();
+    void pause();
+    double getReal() const;
+    double getCPU() const;
+    int getNumPageFaults() const;
     
     virtual void Print(OPS_Stream &s) const;   
     friend OPS_Stream &operator<<(OPS_Stream &s, const Timer &E);    
