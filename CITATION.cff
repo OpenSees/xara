@@ -2,14 +2,14 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 authors:
 - family-names: "Perez"
-  given-names: "Claudio"
+  given-names: "Claudio M."
   orcid: "https://orcid.org/0000-0001-8156-2651"
 - family-names: "Mckenna"
   given-names: "Frank"
 - family-names: "Filippou"
   given-names: "Filip C."
 - family-names: "Mosalam"
-  given-names: "Khalid"
+  given-names: "Khalid M."
   orcid: "https://orcid.org/0000-0003-2988-2361"
 
 title: "Xara"
