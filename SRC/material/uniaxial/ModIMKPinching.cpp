@@ -48,7 +48,7 @@ void * OPS_ADD_RUNTIME_VPV(OPS_ModIMKPinching)
 {
   if (numModIMKPinchingMaterials == 0) {
     numModIMKPinchingMaterials++;
-    opserr << "WARNING: DO NOT USE THE \"ModIMKPeakOriented\" MATERIAL, IT HAS BEEN REPLACED. Use \"IMKPinching\" or \"HystereticSM\" INSTEAD.\n";        
+    opserr << "WARNING: DO NOT USE THE \"ModIMKPeakOriented\" MATERIAL, IT HAS BEEN REPLACED. Use \"IMKPinching\" INSTEAD.\n";
 
   }
  

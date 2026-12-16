@@ -26,7 +26,6 @@ target_sources(OPS_Material
     IMKPeakOriented.cpp
     IMKPinching.cpp
     JankowskiImpact.cpp
-    HystereticSMMaterial.cpp
     HystereticSmooth.cpp
     HystereticAsym.cpp
     MultiplierMaterial.cpp
@@ -50,7 +49,6 @@ target_sources(OPS_Material
     IMKPeakOriented.h
     IMKPinching.h
     JankowskiImpact.h
-    HystereticSMMaterial.h
     HystereticSmooth.h
     HystereticAsym.h
     MultiplierMaterial.h
