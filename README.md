@@ -28,8 +28,7 @@
 <div style="align:center">
 
 [![Latest PyPI version](https://img.shields.io/pypi/v/xara?logo=pypi)](https://pypi.python.org/pypi/xara)
-[![](https://img.shields.io/conda/v/opensees/opensees?color=%23660505)](https://anaconda.org/opensees/opensees)
-[![PyPI Downloads](https://img.shields.io/pypi/dm/opensees)](https://pypi.org/project/opensees)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.10456866.svg)](https://doi.org/10.5281/zenodo.10456866)
 
 </div>
 

@@ -4,7 +4,10 @@ version = "0.1.35"
 
 readme = "about/README.pypi.md"
 
-description = "Nonlinear finite element analysis."
+description = "Open-source software for nonlinear finite element analysis of structures, with Python and Tcl interfaces."
+authors = [
+  {name="OpenSees/Xara Developers"},
+]
 
 classifiers = [
     'Development Status :: 5 - Production/Stable',
@@ -50,12 +53,6 @@ dependencies = [
     "tcinter>=1.0; platform_python_implementation=='PyPy' or sys_platform=='emscripten'",
   # Windows/Fortran
 #   "intel-openmp ; sys_platform=='win32'",
-
-# Full-featured REPL
-#   "pyparsing",
-    "prompt_toolkit",
-#   "pygments",
-    "platformdirs"
 ]
 
 [project.optional-dependencies]
@@ -66,7 +63,7 @@ tcl = ["tcinter>=0.6"]
 [project.urls]
 Repository = "https://github.com/OpenSees/xara"
 Documentation = "https://xara.dev"
-#Examples = "https://gallery.stairlab.io"
+Examples = "https://xara.dev/gallery.html"
 
 [build-system]
 requires = [
