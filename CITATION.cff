@@ -6,6 +6,11 @@ authors:
   orcid: "https://orcid.org/0000-0001-8156-2651"
 - family-names: "Mckenna"
   given-names: "Frank"
+- family-names: "Filippou"
+  given-names: "Filip C."
+- family-names: "Mosalam"
+  given-names: "Khalid"
+  orcid: "https://orcid.org/0000-0003-2988-2361"
 
 title: "Xara"
 version: 0.1.35
