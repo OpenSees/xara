@@ -16,8 +16,6 @@ target_sources(XaraCmds_Modeling PRIVATE commands.cpp)
 target_sources(OPS_FrameQuadrature
   PRIVATE
     BeamIntegration.cpp
-    ConcentratedCurvatureBeamIntegration.cpp
-    ConcentratedPlasticityBeamIntegration.cpp
     LobattoBeamIntegration.cpp
     LegendreBeamIntegration.cpp
     RadauBeamIntegration.cpp
@@ -40,8 +38,6 @@ target_sources(OPS_FrameQuadrature
     ChebyshevBeamIntegration.cpp
   PUBLIC
     BeamIntegration.h
-    ConcentratedCurvatureBeamIntegration.h
-    ConcentratedPlasticityBeamIntegration.h
     LobattoBeamIntegration.h
     LegendreBeamIntegration.h
     RadauBeamIntegration.h
