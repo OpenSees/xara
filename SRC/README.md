@@ -1,23 +1,18 @@
 
-All files are in the following subdirectories:
+Files are organized in the following subdirectories:
 
 <dl>
 
-<dt><a href="./api"><code>api</code></a></dt>
-<dd>
-- `internal/` internal C API for extending
-- `external/` implementation of Tcl commands
-</dd>
 
 <dt><a href="./element"><code>element</code></a></dt>
 <dd>Contains the element classes, all in subdirectories, i.e. the
-`Truss.h` and `Truss.C` files are in a subdirectory `truss/`.
+`Truss.h` and `Truss.cpp` files are in a subdirectory `Truss/`.
 </dd>
 
 <dt><a href="./domain"><code>domain</code></a></dt>
-<dd>contains the classes for the domain. all in subdirectores:
+<dd>contains the classes for the domain in subdirectores:
 
-- `domain/` the Domain class and abstract Iters for the objects of
+- `domain/` the Domain class and abstract iterators for the objects of
            the Domain, two subdirectories single- contains iters  
            for Domain, partitioned contains the PartitionedDomain
            class and the iters for this class.
@@ -31,20 +26,16 @@ All files are in the following subdirectories:
 </dd>
 
 <dt><a href="./analysis"><code>analysis</code></a></dt>
-<dd>contains the classes for the analysis. again the classes in subdirectories:
+<dd>contains the classes for the analysis in subdirectories:
 
  - `analysis/` the Analysis, StaticAnalysis, and some others
  - `algorithm/` SolutionAlgorithm class and 2 subdirectories:
-           equiSolnAlgo - Linear, NewtonRaphson and ModifiedNewton
-           domainDecompAlgo - DomainDecompAlgo
- - `dof_grp/` DOF_Group
- - `fe_ele/` `FE_Element` class and subdirectory penalty containing
-           `PenaltySP_FE` and PenaltyMP_FE
+   - equiSolnAlgo - Linear, NewtonRaphson and ModifiedNewton
+   - domainDecompAlgo - DomainDecompAlgo
  - `penalty/` ConstraintHandler, PenaltyConstraintHandler and
            PlainHandler
  - `integrator/` Integrator, IncrementalIntegrator, LoadControl,
-           ArcLength, StaticIntegrator, TransientIntegrator and
-           Newmark
+           ArcLength, StaticIntegrator, TransientIntegrator and Newmark
  - `model/` AnalysisModel and its iters.
  - `numberer/` DOF_Numberer
            
@@ -79,7 +70,7 @@ All files are in the following subdirectories:
 
 `TagggedObject` and it's container classes (in subdirectory `storage/`).
 This includes the abstract `TaggedObjectStorage`, the implementation
-`ArrayOfTaggedObjects` and their iterators
+`ArrayOfTaggedObjects` and their iterators. 
 These store the objects in `Domain` and `AnalysisModel`.
 
 </dd>
@@ -87,7 +78,7 @@ These store the objects in `Domain` and `AnalysisModel`.
 
 
 <dt><a href="./runtime"><code>runtime</code></a></dt>
-<dd>contains stuff for the interpreter.
+<dd>contains the interpreter infrastructure.
 </dd>
 
 
@@ -96,7 +87,7 @@ These store the objects in `Domain` and `AnalysisModel`.
         [FMK]'s Truss ele and Filip's element.
         
 <dt><a href="./actor"><code>actor</code></a></dt>
-<dd>The classes for [FMK]'s parallel stuff, again in subdirectories:
+<dd>The classes for parallelism in subdirectories:
 
  - `shadow/` the Shadow class.  
  - `actor/` the Actor class
