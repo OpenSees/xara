@@ -28,20 +28,28 @@
 #include "EuclidFrameTransf.h"
 #include <utility/Unroll.h>
 
+#if defined(_MSC_VER)
+// silence warning for getenv
+# define _CRT_SECURE_NO_WARNINGS
+#endif
+
 namespace OpenSees {
 
 template <int nn, int ndf, typename IsoT>
 EuclidFrameTransf<nn,ndf,IsoT>::EuclidFrameTransf(int tag, 
                                            const Vector3D &vecxz, 
                                            const std::array<Vector3D, nn> *offset,
-                                           int offset_flags)
+                                           int offset_flags,
+                                           Rotations::Parameters element_rotation_type
+                                          )
   : FrameTransform<nn,ndf>(tag),
     L(0),
     nodes{},
     ur{},
     offsets{nullptr},
     offset_flags(offset_flags),
-    basis{vecxz}
+    basis{vecxz},
+    internal_rotation_type(element_rotation_type)
 {
   R0.zero();
   R0.addDiagonal(1.0);
@@ -102,6 +110,7 @@ EuclidFrameTransf<nn,ndf,IsoT>::initialize(std::array<Node*, nn>& new_nodes)
     nodes[i]->getTrialRotation();
 
     ur[i] = AxisAngle(Eye3);
+    external_rotation_type[i] = nodes[i]->getRotationParameters();
   }
   
   const Vector &XI = nodes[   0]->getCrds();
@@ -139,7 +148,7 @@ template <int nn, int ndf, typename IsoT>
 FrameTransform<nn,ndf> *
 EuclidFrameTransf<nn,ndf,IsoT>::getCopy() const
 {
-  return new EuclidFrameTransf<nn,ndf,IsoT>(this->getTag(), vz, offsets, offset_flags);
+  return new EuclidFrameTransf<nn,ndf,IsoT>(this->getTag(), vz, offsets, offset_flags, internal_rotation_type);
 }
 
 
@@ -212,7 +221,7 @@ EuclidFrameTransf<nn,ndf,IsoT>::getNodeLocation(int node)
   }
   Vector3D xn = basis.getRotation()^X3;
 
-  xn += this->pullPosition<&Node::getTrialDisp>(node);
+  xn += this->pullPosition(node);
   
   return xn - basis.getLocation();
 }
@@ -222,7 +231,7 @@ template <int nn, int ndf, typename IsoT>
 Vector3D
 EuclidFrameTransf<nn,ndf,IsoT>::getNodePosition(int node)
 {
-  Vector3D u = this->pullPosition<&Node::getTrialDisp>(node);
+  Vector3D u = this->pullPosition(node);
   u -= basis.getPosition();
   const Vector& Xn = nodes[node]->getCrds();
   Vector3D X3 {Xn[0], Xn[1], Xn[2]};
@@ -333,8 +342,8 @@ EuclidFrameTransf<nn,ndf,IsoT>::pull(VectorND<nn*ndf>& ul, const Matrix3D& R, in
   // }
 
 
-  // 2) Isometry
-  // 2.1) Rotation
+  // 4) Isometry
+  // 4.1) Rotation
   if (op & Transform::Rotation) {
     for (int i=0; i<nn; i++) {
       const int j = i * ndf;
@@ -343,7 +352,7 @@ EuclidFrameTransf<nn,ndf,IsoT>::pull(VectorND<nn*ndf>& ul, const Matrix3D& R, in
     }
   }
 
-  // 2.2) Projection
+  // 4.2) Projection
   if (op & Transform::Adjoint)
   {
     const Vector3D wr = basis.getRotationVariation(ndf, &ul[0]);
@@ -357,7 +366,7 @@ EuclidFrameTransf<nn,ndf,IsoT>::pull(VectorND<nn*ndf>& ul, const Matrix3D& R, in
     }
   }
 
-  // -) Offsets
+  // 2) Offsets
   if constexpr (ndf >= 6)
     if (offsets && (offset_flags&OffsetLocal)) [[unlikely]] {
       const std::array<Vector3D, nn>& offset = *offsets;
@@ -391,9 +400,20 @@ template <int nn, int ndf, typename IsoT>
 int
 EuclidFrameTransf<nn,ndf,IsoT>::push(VectorND<nn*ndf>&p, int op)
 {
-  VectorND<nn*ndf>& pa = p;
+  if (op & Transform::Initial) {
+    LinearFrameTransf<nn,ndf> linear(this->getTag(),
+                                     this->getNormalVector(),
+                                     this->getRigidOffsets(),
+                                     NoTranInitDisp
+    );
+    if (linear.initialize(nodes) != 0) 
+      return -1;
 
-  // 3) Element Parameters
+    return linear.push(p, op);
+  }
+
+  VectorND<nn*ndf>& pa = p;
+  // 5) Element Parameters
   if ((op & Transform::Logarithm) && !skip_log_iter ) { // (offset_flags & LogIter)) {
     for (int i=0; i<nn; i++) {
       Vector3D m {pa[i*ndf + 3], pa[i*ndf + 4], pa[i*ndf + 5]};
@@ -402,7 +422,7 @@ EuclidFrameTransf<nn,ndf,IsoT>::push(VectorND<nn*ndf>&p, int op)
   }
 
 
-  // 2.1) Isometry
+  // 4.1) Isometry
   if (op & Transform::Adjoint) {
 
     // a) Sum of moments: m = sum_i mi + sum_i (xi x ni)
@@ -427,9 +447,9 @@ EuclidFrameTransf<nn,ndf,IsoT>::push(VectorND<nn*ndf>&p, int op)
   // if (op == Transform::Isometry)
   //   return 0;
 
-  // 2.2) Rotation
-  const Matrix3D& R = basis.getRotation();
+  // 4.2) Rotation
   if (op & Transform::Rotation) {
+    const Matrix3D& R = basis.getRotation();
     for (int i=0; i<nn; i++) {
       const int base = i * ndf;
       pa.insert(base,   R*Vector3D{pa[base  ], pa[base+1], pa[base+2]}, 1.0);
@@ -437,13 +457,28 @@ EuclidFrameTransf<nn,ndf,IsoT>::push(VectorND<nn*ndf>&p, int op)
     }
   }
 
-  // 1) Offset
+  //
+
+  // 2) Offset
   if (offsets != nullptr) [[unlikely]] {
     const std::array<Vector3D, nn> roffsets = this->getCurrentOffsets();
     for (int i=0; i<nn; i++) {
       const int j = i * ndf;
       const Vector3D ni {pa[j+0], pa[j+1], pa[j+2]};
       pa.assemble(j+3, roffsets[i].cross(ni), 1.0);
+    }
+  }
+
+  // 1) Node Parameters
+  if (op & Transform::NodeRotation) {
+    for (int i=0; i<nn; i++) {
+      if (external_rotation_type[i] != Rotations::Parameters::None && 
+          external_rotation_type[i] != Rotations::Parameters::Iter) {
+        const int j = i * ndf;
+        const Vector3D m {pa[j+3], pa[j+4], pa[j+5]};
+        const Matrix3D Ti = nodes[i]->getMomentTransform();
+        pa.insert(j+3, Ti^m, 1.0);
+      }
     }
   }
   return 0;
@@ -458,10 +493,7 @@ EuclidFrameTransf<nn,ndf,IsoT>::getWrench(const VectorND<nn*ndf>& p)
   for (int i=0; i<nn; i++) {
     const int l = i*ndf;
     Vector3D ni {p[l+0], p[l+1], p[l+2]};
-    Vector3D mi = //(offset_flags & LogIter) ?
-      Vector3D{p[l+3], p[l+4], p[l+5]} ;//:
-      // ur[i].dLog()^Vector3D{p[l+3], p[l+4], p[l+5]};
-    // m += mi
+    Vector3D mi = Vector3D{p[l+3], p[l+4], p[l+5]} ;
     M += mi;
     // m += xi x ni
     M += this->getNodeLocation(i).cross(ni);
@@ -483,7 +515,20 @@ EuclidFrameTransf<nn,ndf,IsoT>::push(MatrixND<nn*ndf,nn*ndf>&kb,
                                      int op)
 {
 
-  const double flip = getenv("XARA_FLIP")? 1.0 : -1.0;
+  // TODO: This cant work for Spherical
+  if (op & Transform::Initial) {
+    LinearFrameTransf<nn,ndf> linear(this->getTag(),
+                                     this->getNormalVector(),
+                                     this->getRigidOffsets(),
+                                     NoTranInitDisp
+    );
+    if (linear.initialize(nodes) != 0) 
+      return -1;
+
+    return linear.push(kb, pb, op);
+  }
+
+  const double flip = getenv("XARA_FLIP")? 1.0 : -1.0; // TODO
 
   VectorND<nn*ndf> p = pb;
   for (int i=0; i<nn; i++) {
@@ -493,9 +538,9 @@ EuclidFrameTransf<nn,ndf,IsoT>::push(MatrixND<nn*ndf,nn*ndf>&kb,
   }
 
   MatrixND<nn*ndf,nn*ndf> Kb = kb;
-  // 1) Element parameters
-  if ((op & Transform::Logarithm)  && !skip_log_iter) { // (offset_flags & LogIter)) {
-  // if (op != Transform::Rotation) {// && (op != Transform::Bubnov)) {//!(offset_flags & LogIter)) {
+  // 5) Element parameters
+  if ((op & Transform::Logarithm)  && !skip_log_iter) {
+  // if (op != Transform::Rotation) {// && (op != Transform::Bubnov)) {
     for (int i=0; i<nn; i++) {
       Vector3D m{pb[i*ndf+3], pb[i*ndf+4], pb[i*ndf+5]};
       AxisAngle& ur_i = (offset_flags & LogIter) ? ddur[i] : ur[i];
@@ -533,11 +578,11 @@ EuclidFrameTransf<nn,ndf,IsoT>::push(MatrixND<nn*ndf,nn*ndf>&kb,
   }
 
   //
-  // 2) Isometry
+  // 4) Isometry TODO: Initial
   //
   // 2.2) Projection
   // 2.2.1) Kl = A ^ k * A ...
-  // if ((op & Transform::Adjoint) || (op & Transform::Tangent))
+  if ((op & Transform::Adjoint))
   {
     MatrixND<nn*ndf,nn*ndf>& Kl = kb;
     const MatrixND<nn*ndf,nn*ndf> A = getProjection();
@@ -622,12 +667,12 @@ EuclidFrameTransf<nn,ndf,IsoT>::push(MatrixND<nn*ndf,nn*ndf>&kb,
 
 
   //
-  // 2.1) Rotation
+  // 4.1) Rotation
   //
   // Kl = diag(R) * Kl * diag(R)^T
   FrameTransform<nn,ndf>::pushRotation(kb, basis.getRotation());
 
-  // 1) Offsets
+  // 2) Offsets
   if (op & Transform::Offset && offsets != nullptr) [[unlikely]] {
     //
     // a) a'*k*a
@@ -642,6 +687,56 @@ EuclidFrameTransf<nn,ndf,IsoT>::push(MatrixND<nn*ndf,nn*ndf>&kb,
     for (int i=0; i<nn; i++) {
       kb.assemble(Hat(&p[i*ndf])*Hat(roffsets[i]), i*ndf+3, i*ndf+3, 1.0);
     }
+  }
+
+
+  //
+  // 1) Rotation parameters at nodes
+  //
+  // It is safe(ish) to assume that all nodes have the same rotation type
+  //
+  if (op & Transform::NodeRotation) {
+    VectorND<nn*ndf> p = pb;
+    this->push(p, Transform::Total&~Transform::NodeRotation);
+    MatrixND<nn*ndf,nn*ndf> Kb = kb;
+
+    for (int i=0; i<nn; i++) {
+      if (external_rotation_type[i] != Rotations::Parameters::Iter &&
+          external_rotation_type[i] != Rotations::Parameters::None) {
+        const int j = i * ndf;
+        const Vector3D m {p[j+3], p[j+4], p[j+5]};
+        const Matrix3D Ai = nodes[i]->getMomentTransform();
+
+        for (int j=0; j<nn; j++) {
+          const Matrix3D Aj =  nodes[j]->getRotationTangent();
+          // loop over 3x3 blocks for n and m
+          for (int k=0; k<2; k++) {
+            for (int l=0; l<2; l++) {
+              if (k == 0 && l == 0)
+                continue;
+
+              Matrix3D Kab {{
+                Kb(i*ndf+3*k+0, j*ndf+3*l  ), Kb(i*ndf+3*k+1, j*ndf+3*l  ), Kb(i*ndf+3*k+2, j*ndf+3*l  ),
+                Kb(i*ndf+3*k+0, j*ndf+3*l+1), Kb(i*ndf+3*k+1, j*ndf+3*l+1), Kb(i*ndf+3*k+2, j*ndf+3*l+1),
+                Kb(i*ndf+3*k+0, j*ndf+3*l+2), Kb(i*ndf+3*k+1, j*ndf+3*l+2), Kb(i*ndf+3*k+2, j*ndf+3*l+2)
+              }};
+
+              if (k == 1)
+                Kab = Ai^Kab; // row rotation block
+              if (l == 1)
+                Kab = Kab*Aj; // column rotation block
+
+              Kb.insert(Kab, i*ndf+3*k, j*ndf+3*l, 1.0);
+              if (i == j && k == 1 && l == 1) {
+                const Matrix3D kg = nodes[i]->getMomentStiffness(m);
+                Kb.assemble(kg, i*ndf+3*k, j*ndf+3*l, 1.0);
+              }
+            }
+          }
+        }
+      }
+    }
+    kb = Kb;
   }
 
   return 0;
@@ -724,7 +819,7 @@ EuclidFrameTransf<nn,ndf,IsoT>::pushGrad(VectorND<nn*ndf>& dp, VectorND<nn*ndf>&
   //
   // dp = T_{lg}' pl
   //
-  // int dv = 0; // TODO
+  // int dv = 0; // TODO(sensitivity)
   // int di = nodes[0]->getCrdsSensitivity();
   // int dj = nodes[1]->getCrdsSensitivity();
 
@@ -743,7 +838,6 @@ EuclidFrameTransf<nn,ndf,IsoT>::pushGrad(VectorND<nn*ndf>& dp, VectorND<nn*ndf>&
     dp.assemble(base,   dR*Vector3D{pl[base  ], pl[base+1], pl[base+2]}, 1.0);
     dp.assemble(base+3, dR*Vector3D{pl[base+3], pl[base+4], pl[base+5]}, 1.0);
   }
-
 
   return;
 }
@@ -769,7 +863,7 @@ EuclidFrameTransf<nn,ndf,IsoT>::pullFixedGrad(VectorND<nn*ndf>& du)
   }
 
 
-  // TODO: Sensitivity
+  // TODO(sensitivity)
 
   //
   // du = Tbl dR^ug

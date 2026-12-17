@@ -43,7 +43,8 @@ enum {
   LogIter          = 1<<3,
   LogIncr          = 1<<4,
   LogInit          = 1<<5,
-  LogDefault       = 1<<6
+  LogDefault       = 1<<6,
+  NoTranInitDisp   = 1<<7
 };
 
 namespace OpenSees {
@@ -52,19 +53,22 @@ namespace Transform {
 enum Action : int {
   None        = 0,
 
-  Logarithm   = 1u << 0, // 3
-  // LocalOffset = 1u << 1,
-  Isometry    = 1u << 2, // 2.1
-  Rotation    = 1u << 3, // 2.2
-  Offset      = 1u << 4, // 1
-  Bubnov      = 1u << 6, // for conservative loads in force formulation
-  Adjoint     = 1u << 7,
-  Tangent     = 1u << 8,
+  Logarithm      = 1u <<  0, // 5
+  // LocalOffset = 1u <<  1,
+  Isometry       = 1u <<  2, // 4.1
+  Rotation       = 1u <<  3, // 4.2
+  Offset         = 1u <<  4, // 2
+  Bubnov         = 1u <<  6, // for conservative loads in force formulation
+  Adjoint        = 1u <<  7,
+  // Tangent        = 1u <<  8,
+  NodeRotation   = 1u <<  9, // 1
+  Initial        = 1u << 20,
   Total  = (1u<<0) // Logarithm
          | (1u<<1) // 
          | (1u<<2) | (1u<<3) | (1u<<4) | (1u<<5) 
          | (1u<<6)| (1u<<7)
          | (1u<<8)
+         | (1u<<9)
 };
 }
 
@@ -79,11 +83,14 @@ public:
   virtual const char *getClassType() const =0;
 
 
+  // \bar{x}
+  virtual Vector3D  getNodeLocation(int tag) {return Vector3D{};} // TODO
   virtual Vector3D  getNodePosition(int tag) =0;
   virtual Vector3D  getNodeRotationLogarithm(int tag) =0;
   virtual Vector3D  getNodeRotationUpdateLogarithm(int tag) {
     return Vector3D{};
   }
+
 #if 0
   virtual Versor         getNodeRotation(int tag);
   virtual Vector3D       getNodeRotationVariation(int tag);
@@ -93,14 +100,10 @@ public:
   virtual VectorND<ndf>  getNodeVariation(int tag) =0;
   virtual VectorND<ndf>  getNodeVelocity(int tag);
 #endif
-  // \bar{x}
-  virtual Vector3D  getNodeLocation(int tag) {return Vector3D{};}
 
   virtual int initialize(std::array<Node*, nn>& nodes)=0;
   virtual int update() noexcept =0;
   virtual int commit() =0;
-  virtual int restart() {return 0;} // TODO
-  virtual int recover() {return 0;} // TODO
 
   virtual int revertToLastCommit() =0;
   virtual int revertToStart() =0;
@@ -216,10 +219,6 @@ protected:
     }
     return 0;
   }
-#if 0
-  VectorND<nn*ndf>    pushConstant(const VectorND<nn*ndf>&pl);
-  MatrixND<nn*ndf,nn*ndf> pushConstant(const MatrixND<nn*ndf,nn*ndf>& kl);
-#endif
 
   void pushRotationOffset(VectorND<nn*ndf>&pl, const Matrix3D& R);
 };

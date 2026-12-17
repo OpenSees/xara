@@ -19,6 +19,7 @@
 #include <BasicFrameTransf.h>
 #include "FrameTransform.h"
 #include <utility/Unroll.h>
+#include <memory>
 
 namespace OpenSees {
 
@@ -89,8 +90,16 @@ int
 BasicFrameTransf3d<ndf>::initialize(Node *i, Node *j)
 {
   std::array<Node*, 2> nodes = {i, j};
-  linear.initialize(nodes);
-  return t.initialize(nodes);
+
+  int ok = t.initialize(nodes);
+  if (ok != 0)
+    return ok;
+
+  std::destroy_at(&linear);
+  std::construct_at(&linear, t.getTag(), t.getNormalVector(),
+                    t.getRigidOffsets());
+
+  return linear.initialize(nodes);
 }
 
 template<int ndf>
@@ -111,7 +120,7 @@ template<int ndf>
 double
 BasicFrameTransf3d<ndf>::getInitialLength()
 {
-  return linear.getInitialLength();
+  return t.getInitialLength();
 }
 
 template<int ndf>
@@ -278,53 +287,43 @@ BasicFrameTransf3d<ndf>::getGlobalStiffMatrix(const Matrix &kb, const Vector &q_
 
 template<int ndf>
 const Matrix &
-BasicFrameTransf3d<ndf>::getInitialGlobalStiffMatrix(const Matrix &KB)
+BasicFrameTransf3d<ndf>::getInitialGlobalStiffMatrix(const Matrix &kb)
 {
-  static double kb[6][6];     // Basic stiffness
 
-  static MatrixND<2*ndf,2*ndf> kl;  // Local stiffness
+  static VectorND<NDF*2> pl{};
 
-  double tmp[6][12]{};
+  //
+  static MatrixND<2*NDF,2*NDF> kl;
+  static Matrix Wrapper(kl);
 
-  for (int i = 0; i < 6; i++)
-    for (int j = 0; j < 6; j++)
-      kb[i][j] = KB(i, j);
+  Repeat<NDF*2> ([&](auto j_) {
+  constexpr static int j = j_.value;
+  // for (int j=0; j<NDF*2; j++) {
+    constexpr int jj = iq[j] >= 0 ? iq[j] : -iq[j];
+    // if constexpr (jj >= NBV)
+    //   return;
 
-  // Transform basic stiffness to local system
-  // First compute kb*T_{bl}
-  for (int i = 0; i < 6; i++) {
-    tmp[i][0]  = -kb[i][0];
-    tmp[i][3]  = -kb[i][5];
-    tmp[i][4]  =  kb[i][3];
-    tmp[i][5]  =  kb[i][1];
-    tmp[i][6]  =  kb[i][0];
-    tmp[i][9]  =  kb[i][5];
-    tmp[i][10] =  kb[i][4];
-    tmp[i][11] =  kb[i][2];
-  }
+    Repeat<NDF*2> ([&](auto i_) {
+      constexpr static int i = i_.value;
+      constexpr int ii = iq[i] >= 0 ? iq[i] : -iq[i];
+      if constexpr (ii >= NBV || jj >= NBV) {
+        kl(i,j) = 0.0;
+        return;
+      }
 
-  kl.zero();
-  // TODO:
-  // Now compute T'_{bl}*(kb*T_{bl})
-  for (int i = 0; i < 12; i++) {
-    kl( 0, i) = -tmp[0][i];
-    kl( 3, i) = -tmp[5][i];
-    kl( 4, i) =  tmp[3][i];
-    kl( 5, i) =  tmp[1][i];
+      kl(i,j) = kb(ii, jj);
+    });
+  });
 
-    kl( 6, i) = tmp[0][i];
-    kl( 9, i) = tmp[5][i];
-    kl(10, i) = tmp[4][i];
-    kl(11, i) = tmp[2][i];
-  }
+  Repeat<NDF*2> ([&](auto i_) {
+    constexpr static int i = i_.value;
+    kl(0*NDF+0, i) = kl(i, 0*NDF+0) =  i==0? kl(NDF+0, NDF+0): (i==3? kl(NDF+0, NDF+3) : -kl( NDF+0, i));
+    kl(0*NDF+3, i) = kl(i, 0*NDF+3) =  i==0? kl(NDF+3, NDF+0): (i==3? kl(NDF+3, NDF+3) : -kl( NDF+3, i));
+  });
 
-  static MatrixND<ndf*2,ndf*2> kg;
-  static Matrix M(kg);
-  static constexpr VectorND<ndf*2> p0{};
+  t.push(kl, pl, Transform::Total|Transform::Initial);
 
-  kg = linear.pushResponse(kl, p0);
-
-  return M;
+  return Wrapper;
 }
 
 
@@ -343,12 +342,14 @@ BasicFrameTransf3d<ndf>::getGlobalMatrixFromLocal(const Matrix &M)
   //
   // Do diag(R)*M*diag(R)'
   //
-  static MatrixND<ndf*2,ndf*2> Kout;
-  static Matrix wrapper(Kout);
   static constexpr VectorND<ndf*2> p0{};
+  static MatrixND<ndf*2,ndf*2> Kout{};
+  static Matrix wrapper(Kout);
   wrapper = M;
-  MatrixND<ndf*2,ndf*2> Kg = linear.pushResponse(Kout, p0);
-  Kout = Kg;
+
+  t.push(Kout, p0, Transform::Initial
+                 | Transform::Rotation
+                 | Transform::Offset);
   return wrapper;
 }
 

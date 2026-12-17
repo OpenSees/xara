@@ -20,8 +20,7 @@
 //
 // Written: Claudio M. Perez
 //
-#ifndef BasicFrameTransf3d_h
-#define BasicFrameTransf3d_h
+#pragma once
 
 #include <CrdTransf.h>
 #include <FrameTransform.h>
@@ -134,4 +133,4 @@ private:
 } // namespace OpenSees
 
 #include "BasicFrameTransf.tpp"
-#endif
+
