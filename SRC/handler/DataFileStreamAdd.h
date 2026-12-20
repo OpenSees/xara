@@ -42,13 +42,13 @@ class DataFileStreamAdd : public OPS_Stream
   virtual int setFile(const char *fileName, openMode mode = openMode::OVERWRITE, bool echo=false) override;
   int open();
   int close();
-  int flush(void);
+  int flush();
 
   int setPrecision(int precision);
   int setFloatField(OPS_Stream::Float);
-  int precision(int precision) {return 0;};
-  int width(int width) {return 0;};
-  const char *getFileName(void) {return fileName;}
+  int precision(int precision) {return 0;}
+  int width(int width) {return 0;}
+  const char *getFileName() {return fileName;}
 
   // xml stuff
   int tag(const char *);
