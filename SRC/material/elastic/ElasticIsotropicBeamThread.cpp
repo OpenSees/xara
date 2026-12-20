@@ -20,7 +20,7 @@
 using namespace OpenSees;
 
 ElasticIsotropicBeamThread::ElasticIsotropicBeamThread(ElasticIsotropicMaterial& builder_):
-  NDMaterial(builder_.getTag(), ND_TAG_ElasticIsotropicBeamFiber),
+  NDMaterial(builder_.getTag(),ND_TAG_ElasticIsotropicBeamFiber),
   builder(builder_),
   rho(builder_.rho),
   stress{},
@@ -42,7 +42,7 @@ ElasticIsotropicBeamThread::ElasticIsotropicBeamThread(ElasticIsotropicMaterial&
 
 
 ElasticIsotropicBeamThread::ElasticIsotropicBeamThread(const ElasticIsotropicBeamThread &other)
-  : NDMaterial(other.getTag(), ND_TAG_ElasticIsotropicBeamFiber),
+  : NDMaterial(other.getTag(),ND_TAG_ElasticIsotropicBeamFiber),
     rho(other.rho),
     builder(other.builder),
     stress{},
@@ -177,15 +177,15 @@ ElasticIsotropicBeamThread::setParameter(const char **argv, int argc, Parameter 
 
   if (strcmp(argv[0],"E") == 0) {
     param.setValue(E);
-    return param.addObject(1, this);
+    return param.addObject((int)MaterialParameters::YoungModulus, this);
   }
   else if (strcmp(argv[0],"nu") == 0 || strcmp(argv[0],"v") == 0) {
     param.setValue(v);
-    return param.addObject(2, this);
+    return param.addObject((int)MaterialParameters::PoissonRatio, this);
   }
   else if (strcmp(argv[0],"rho") == 0) {
     param.setValue(rho);
-    return param.addObject(3, this);
+    return param.addObject((int)MaterialParameters::Density, this);
   }
 
   return -1;
@@ -202,15 +202,14 @@ ElasticIsotropicBeamThread::getStressSensitivity(int gradIndex, bool conditional
   const double G = (*D)(1,1);
   const double v = 0.5*E/G - 1.0;
 
-  if (parameterID == 1) { // E
+  if (parameterID == (int)MaterialParameters::YoungModulus) {
     //double mu = 0.5*E/(1.0+v);
     double dmudE = G/E;
     sigma(0) = Tepsilon(0);
     sigma(1) = dmudE*Tepsilon(1);
     sigma(2) = dmudE*Tepsilon(2);
   }
-  if (parameterID == 2) { // nu
-    //double mu = 0.5*E/(1.0+v);
+  if (parameterID == (int)MaterialParameters::PoissonRatio) {
     double dmudnu = -0.5*E/(1.0 + 2*v + v*v);
 
     sigma(0) = 0.0;
