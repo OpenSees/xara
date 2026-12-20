@@ -57,13 +57,13 @@ class HystereticMaterial : public UniaxialMaterial
   HystereticMaterial();
   ~HystereticMaterial();
 
-  const char *getClassType(void) const {return "HystereticMaterial";};
+  const char *getClassType() const {return "HystereticMaterial";}
   
   int setTrialStrain(double strain, double strainRate = 0.0);
-  double getStrain(void);
+  double getStrain();
   double getStress(void);
   double getTangent(void);
-  double getInitialTangent(void) {return E1p;};
+  double getInitialTangent(void) {return E1p;}
   
   int commitState(void);
   int revertToLastCommit(void);

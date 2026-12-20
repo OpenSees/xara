@@ -35,7 +35,6 @@
 #include <HystereticSmooth.h>
 #include <Vector.h>
 #include <Matrix.h>
-#include <Channel.h>
 #include <Information.h>
 #include <Parameter.h>
 
@@ -271,81 +270,8 @@ UniaxialMaterial* HystereticSmooth::getCopy()
 	return theCopy;
 }
 
-int HystereticSmooth::sendSelf(int commitTag, Channel& theChannel)
-{
-	int res = 0;
-	static Vector data(9);
-	data(0) = this->getTag();
-
-	// Material properties
-	data(1) = ka;
-	data(2) = kb;
-	data(3) = a;
-	data(4) = Fbar;
-	data(5) = beta;
-
-	// State variables from last converged state
-	data(6) = Cstrain;
-	data(7) = Cstress;
-	data(8) = Ctangent;
-
-
-
-	// Data is only sent after convergence, so no trial variables
-	// need to be sent through data vector
-
-	res = theChannel.sendVector(this->getDbTag(), commitTag, data);
-	if (res < 0)
-		opserr << "HystereticSmooth::sendSelf() - failed to send data\n";
-
-	return res;
-}
-
-int HystereticSmooth::recvSelf(int commitTag, Channel& theChannel,
-	FEM_ObjectBroker& theBroker)
-{
-	int res = 0;
-	static Vector data(9);
-	res = theChannel.recvVector(this->getDbTag(), commitTag, data);
-
-	if (res < 0) {
-		opserr << "HystereticSmooth::recvSelf() - failed to receive data\n";
-		this->setTag(0);
-	}
-	else {
-		this->setTag(int(data(0)));
-
-		ka = data(1);
-		kb = data(2);
-		a = data(3);
-		Fbar = data(4);
-		beta = data(5);
-
-		// State variables from last converged state
-		Cstrain = data(6);
-		Cstress = data(7);
-		Ctangent = data(8);
-
-
-		// Copy converged state values into trial values
-		Tstrain = Cstrain;
-		Tstress = Cstress;
-		Ttangent = Ctangent;
-
-		//auxiliary variables
-		kab = ka - kb;
-		a = (ka - kb) * 0.5 / Fbar;
-		uj = -Cstrain * st - 1.0 / a * log(a * st / kab * (-2 * beta * Cstrain + exp(beta * Cstrain) - exp(-beta * Cstrain) + Fbar * st - Cstress));
-		InitTangent = kb - 2 * beta + a * Fbar;
-		st = 1.0;
-	}
-
-	return res;
-}
-
-
-
-void HystereticSmooth::Print(OPS_Stream& s, int flag)
+void 
+HystereticSmooth::Print(OPS_Stream& s, int flag)
 {
 	s << "HystereticSmooth tag: " << this->getTag() << endln;
 	s << " strain: " << this->getStrain() << endln;
@@ -417,14 +343,14 @@ HystereticSmooth::activateParameter(int passedParameterID)
 }
 
 double
-HystereticSmooth::getStrainSensitivity(int gradNumber) {
+HystereticSmooth::getStrainSensitivity(int gradNumber) 
+{
 	if (SHVs == 0) {
 		opserr << "warning:HystereticSmooth::getStrainsSensitivity, SHVs =0 " << endln;
 		return 0.0;
 	}
 	double  Tsensitivity = (*SHVs)(0, (gradNumber));
 	return Tsensitivity;
-
 }
 
 double
@@ -478,8 +404,6 @@ HystereticSmooth::getStressSensitivity(int gradIndex, bool conditional)
 
 	
 	return gradient;
-
-	
 }
 
 

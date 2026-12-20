@@ -462,15 +462,3 @@ StressDensityModel::getResponse (int responseID, Information &matInformation)
 		    return -1;
   }
 }
-
-int
-StressDensityModel::sendSelf(int commitTag, Channel &theChannel)
-{
-	return 0; //subclass responsibility
-}
-
-int 
-StressDensityModel::recvSelf(int commitTag, Channel &theChannel,FEM_ObjectBroker &theBroker)
-{
-	return 0; //subclass responsibility
-}

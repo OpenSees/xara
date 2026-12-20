@@ -36,7 +36,7 @@ class OriginCentered : public UniaxialMaterial
     OriginCentered(void);
     virtual ~OriginCentered();
 
-    const char *getClassType(void) const {return "OriginCentered";};
+    const char *getClassType(void) const {return "OriginCentered";}
 
     double getInitialTangent(void);
     UniaxialMaterial *getCopy(void);
@@ -54,7 +54,7 @@ class OriginCentered : public UniaxialMaterial
     int recvSelf(int commitTag, Channel &theChannel, 
 		 FEM_ObjectBroker &theBroker);    
     
-    void Print(OPS_Stream &s, int flag =0);
+    void Print(OPS_Stream &s, int flag);
     
  private:
     // matpar : STEEL FIXED PROPERTIES

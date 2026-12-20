@@ -48,7 +48,7 @@ public:
 	HystereticSmooth();
 	~HystereticSmooth();
 
-	const char* getClassType(void) const { return "HystereticSmooth"; };
+	const char* getClassType(void) const { return "HystereticSmooth"; }
 
 	int setTrialStrain(double strain, double strainRate = 0.0);
 	// int setTrial (double strain, double &stress, double &tangent, double strainRate = 0.0);
@@ -63,12 +63,8 @@ public:
 
 	UniaxialMaterial* getCopy(void);
 
-	int sendSelf(int commitTag, Channel& theChannel);
-	int recvSelf(int commitTag, Channel& theChannel,
-		FEM_ObjectBroker& theBroker);
 
 
-	//	Response *setResponse(const char **argv, int argc,
 	void Print(OPS_Stream& s, int flag = 0);
 
 
@@ -139,8 +135,6 @@ private:
 	double Dut;
 	double Dfc = 0.0;
 	double Duc;
-
-	// AddingSensitivity:END ///////////////////////////////////////////
 
 };
 

@@ -22,8 +22,7 @@
 //          May 2013, University of Canterbury
 // Updated: Chris McGann
 //          June 2015, Washington State University
-
-#include <stdio.h>
+#pragma once
 #include <stdlib.h>
 #include <math.h>
 
@@ -105,14 +104,14 @@ public:
     // Unused trialStrain functions
     int setTrialStrain(const Vector &v, const Vector &r);
     
-    const Vector& getStrain( ) ;
+    const Vector& getStrain();
 
-    const Vector& getStress( ) ;
+    const Vector& getStress();
 
-    int commitState(void);
+    int commitState();
 
-    const Matrix& getTangent( ) ;
-    const Matrix& getInitialTangent( ) ; 
+    const Matrix& getTangent();
+    const Matrix& getInitialTangent(); 
 
     int sendSelf(int commitTag, Channel &theChannel);  
     int recvSelf(int commitTag, Channel &theChannel, FEM_ObjectBroker &theBroker);
@@ -144,6 +143,6 @@ public:
 
     // member functions
     void initialise();
-    void CalInitialTangent(void);
-	void GetCurrentStress(void);
+    void CalInitialTangent();
+	void GetCurrentStress();
 };

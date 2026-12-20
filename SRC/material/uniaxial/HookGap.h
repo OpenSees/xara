@@ -21,11 +21,7 @@
 // $Revision: 1.7 $
 // $Date: 2008-08-26 16:30:55 $
 // $Source: /usr/local/cvs/OpenSees/SRC/material/uniaxial/HookGap.h,v $
-                                                                        
-                                                                        
-#ifndef HookGap_h
-#define HookGap_h
-
+//
 // Written: fmk 
 // Created: 07/98
 // Revision: A
@@ -37,49 +33,42 @@
 //
 //
 // What: "@(#) HookGap.h, revA"
+//
 
-
+#pragma once
 #include <UniaxialMaterial.h>
 
 class HookGap : public UniaxialMaterial
 {
-  public:
-    HookGap(int tag, double E, double gap);    
-    HookGap(int tag, double E, double gapN, double gapP);    
-    HookGap();    
-    ~HookGap();
+public:
+  HookGap(int tag, double E, double gap);    
+  HookGap(int tag, double E, double gapN, double gapP);    
+  HookGap();    
+  ~HookGap();
 
-    const char *getClassType(void) const {return "HookGap";};
+  const char *getClassType(void) const {return "HookGap";}
 
-    int setTrialStrain(double strain, double strainRate = 0.0); 
-    int setTrial(double strain, double &stress, double &tangent, double strainRate = 0.0); 
-    double getStrain(void) {return trialStrain;};
-    double getStress(void);
-    double getTangent(void);
-    double getInitialTangent(void);
+  int setTrialStrain(double strain, double strainRate = 0.0); 
+  int setTrial(double strain, double &stress, double &tangent, double strainRate = 0.0); 
+  double getStrain(void) {return trialStrain;};
+  double getStress(void);
+  double getTangent(void);
+  double getInitialTangent(void);
 
-    int commitState(void);
-    int revertToLastCommit(void);    
-    int revertToStart(void);        
+  int commitState(void);
+  int revertToLastCommit(void);    
+  int revertToStart(void);
 
-    UniaxialMaterial *getCopy(void);
-    
-    int sendSelf(int commitTag, Channel &theChannel);  
-    int recvSelf(int commitTag, Channel &theChannel, 
-		 FEM_ObjectBroker &theBroker);    
-    
-    void Print(OPS_Stream &s, int flag =0);
-    
-    int setParameter(const char **argv, int argc, Parameter &param);
-    int updateParameter(int parameterID, Information &info);
+  UniaxialMaterial *getCopy(void);
+  
+  void Print(OPS_Stream &s, int flag);
+  
+  int setParameter(const char **argv, int argc, Parameter &param);
+  int updateParameter(int parameterID, Information &info);
 
-  private:
-    double trialStrain;
-    double E;
-    double gapN;
-    double gapP;
+private:
+  double trialStrain;
+  double E;
+  double gapN;
+  double gapP;
 };
-
-
-#endif
-

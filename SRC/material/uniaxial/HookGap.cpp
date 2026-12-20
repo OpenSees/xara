@@ -29,7 +29,6 @@
 
 #include <HookGap.h>
 #include <Vector.h>
-#include <Channel.h>
 #include <Information.h>
 #include <Parameter.h>
 #include <string.h>
@@ -168,64 +167,25 @@ HookGap::commitState(void)
 int 
 HookGap::revertToLastCommit(void)
 {
-    return 0;
+  return 0;
 }
 
 
 int 
-HookGap::revertToStart(void)
+HookGap::revertToStart()
 {
-    trialStrain      = 0.0;
-    return 0;
+  trialStrain      = 0.0;
+  return 0;
 }
 
 UniaxialMaterial *
-HookGap::getCopy(void)
+HookGap::getCopy()
 {
   HookGap *theCopy = new HookGap(this->getTag(), E, gapN, gapP);
     theCopy->trialStrain     = trialStrain;
     return theCopy;
 }
 
-int 
-HookGap::sendSelf(int cTag, Channel &theChannel)
-{
-  int res = 0;
-  static Vector data(4);
-  data(0) = this->getTag();
-  data(1) = E;
-  data(2) = gapN;
-  data(3) = gapP;
-
-  res = theChannel.sendVector(this->getDbTag(), cTag, data);
-  if (res < 0) 
-    opserr << "HookGap::sendSelf() - failed to send data\n";
-
-  return res;
-}
-
-int 
-HookGap::recvSelf(int cTag, Channel &theChannel, 
-			  FEM_ObjectBroker &theBroker)
-{
-  int res = 0;
-  static Vector data(4);
-  res = theChannel.recvVector(this->getDbTag(), cTag, data);
-  
-  if (res < 0) {
-    opserr << "HookGap::recvSelf() - failed to receive data\n";
-    E = 0; 
-    this->setTag(0);      
-  }
-  else {
-    this->setTag(int(data(0)));
-    E   = data(1);
-    gapN = data(2);
-    gapP = data(3);
-  }
-    
-  return res;
-}
 
 void 
 HookGap::Print(OPS_Stream &s, int flag)
