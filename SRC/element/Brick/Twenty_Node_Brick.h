@@ -54,8 +54,6 @@ public:
 
   void setDomain(Domain*);
   int getNumExternalNodes() const;
-
-  // return connected external nodes
   const ID& getExternalNodes();
   Node** getNodePtrs();
 
@@ -92,7 +90,7 @@ private:
   double mixtureRho(int ipt);
   void computeBasis();
   void compuLocalShapeFunction();
-  void Jacobian3d(int gaussPoint, double& xsj, int mode);
+  int Jacobian3d(int gaussPoint, double& xsj);
   const Matrix& getStiff(int flag);
 
   constexpr static int NEN = 20;

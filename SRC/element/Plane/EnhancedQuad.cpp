@@ -21,8 +21,6 @@
 #include <ErrorHandler.h>
 #include <EnhancedQuad.h>
 #include <ElementResponse.h>
-#include <Channel.h>
-#include <FEM_ObjectBroker.h>
 
 using namespace OpenSees;
 
@@ -93,7 +91,6 @@ EnhancedQuad::computeB(int node, const double shp[3][4] , MatrixND<3,2> & B)
 //
 // -------------------------------------------------------------------
 
-// static Matrix B(3,2) ;
   B.zero();
 
   B(0,0) = shp[0][node];
@@ -122,10 +119,10 @@ computeBenhanced(int node,
 
 
   // compute JinvTran
-  JinvTran[0][0] = Jinv(0,0) ;
-  JinvTran[1][1] = Jinv(1,1) ;
-  JinvTran[0][1] = Jinv(1,0) ;
-  JinvTran[1][0] = Jinv(0,1) ;
+  JinvTran[0][0] = Jinv(0,0);
+  JinvTran[1][1] = Jinv(1,1);
+  JinvTran[0][1] = Jinv(1,0);
+  JinvTran[1][0] = Jinv(0,1);
 
   double parameter ;
   if ( node == 0 ) {
@@ -133,31 +130,30 @@ computeBenhanced(int node,
     shape[0] = JinvTran[0][0] ;
     shape[1] = JinvTran[1][0] ;
 
-    parameter = L1 / j ;
+    parameter = L1 / j;
   }
   else if ( node == 1 ) {
     // second column of JinvTran 
     shape[0] = JinvTran[0][1] ;
     shape[1] = JinvTran[1][1] ;
 
-    parameter = L2 / j ;
+    parameter = L2 / j;
   } 
 
-  shape[0] *= parameter ;
-  shape[1] *= parameter ; 
+  shape[0] *= parameter;
+  shape[1] *= parameter;
 
-  B(0,0) = shape[0] ;
+  B(0,0) = shape[0];
   B(1,0) = 0.0;
-  B(2,0) = shape[1] ;
+  B(2,0) = shape[1];
   B(0,1) = 0.0;
-  B(1,1) = shape[1] ;
-  B(2,1) = shape[0] ;
+  B(1,1) = shape[1];
+  B(2,1) = shape[0];
   return;
 }
 
 
 
-// full constructor
 EnhancedQuad::EnhancedQuad(int tag, 
                            const std::array<int,4>& nodes,
                            NDMaterial &theMaterial,
@@ -176,10 +172,9 @@ EnhancedQuad::EnhancedQuad(int tag,
   }
 
 
-  for (int i = 0 ;  i < nip; i++ )
-    materialPointers[i] = theMaterial.getCopy() ;
+  for (int i = 0;  i < nip; i++ )
+    materialPointers[i] = theMaterial.getCopy();
 
-  // zero enhanced parameters
   alpha.Zero();
 }
 
@@ -187,7 +182,7 @@ EnhancedQuad::EnhancedQuad(int tag,
 // destructor 
 EnhancedQuad::~EnhancedQuad()
 {
-  for (int i = 0 ;  i < nip; i++ ) 
+  for (int i = 0;  i < nip; i++ ) 
     if (materialPointers[i] != nullptr)
       delete materialPointers[i] ;
 
@@ -207,9 +202,9 @@ EnhancedQuad::getNumExternalNodes() const
 
 
 const ID&
-EnhancedQuad::getExternalNodes( ) 
+EnhancedQuad::getExternalNodes() 
 {
-  return connectedExternalNodes ;
+  return connectedExternalNodes;
 } 
 
 Node **
@@ -228,7 +223,7 @@ EnhancedQuad::getNumDOF()
 
 
 void
-EnhancedQuad::setDomain( Domain *theDomain ) 
+EnhancedQuad::setDomain(Domain *theDomain) 
 {
   if (theDomain == nullptr) {
     for (int i=0; i<NEN; i++)
@@ -238,10 +233,10 @@ EnhancedQuad::setDomain( Domain *theDomain )
 
   // node pointers
   for (int i = 0; i < NEN; i++ ) 
-    theNodes[i] = theDomain->getNode( connectedExternalNodes(i) ) ;
+    theNodes[i] = theDomain->getNode(connectedExternalNodes(i));
 
   if (theDomain != nullptr)
-    this->Element::link(*theDomain) ;
+    this->Element::link(*theDomain);
 }
 
 
@@ -292,10 +287,10 @@ EnhancedQuad::revertToStart()
 const Matrix&
 EnhancedQuad::getTangentStiff() 
 {
-  int tang_flag = 1 ; // get the tangent 
+  int tang_flag = 1;
 
   // do tangent and residual
-  formResidAndTangent( tang_flag ) ;  
+  formResidAndTangent( tang_flag );
 
   return stiff ;
 }    
@@ -308,7 +303,7 @@ EnhancedQuad::getInitialStiff()
   if (Ki != 0)
     return *Ki;
 
-  int tang_flag = 1 ; // get the tangent
+  int tang_flag = 1;
 
   return stiff;
 }
@@ -317,9 +312,9 @@ EnhancedQuad::getInitialStiff()
 const Matrix&
 EnhancedQuad::getMass() 
 {
-  int tangFlag = 1 ;
+  int tangFlag = 1;
 
-  formInertiaTerms( tangFlag ) ;
+  formInertiaTerms(tangFlag);
 
   return mass ;
 } 
@@ -382,7 +377,7 @@ EnhancedQuad::addInertiaLoadToUnbalance(const Vector &accel)
 const Vector&
 EnhancedQuad::getResistingForce()
 {
-  int tang_flag = 0 ; // don't get the tangent
+  int tang_flag = 0;
 
   formResidAndTangent(tang_flag);
 
@@ -390,14 +385,14 @@ EnhancedQuad::getResistingForce()
   if (load != nullptr)
     resid -= *load;
 
-  return resid ;   
+  return resid;
 }
 
-// get residual with inertia terms
+
 const Vector&
-EnhancedQuad::getResistingForceIncInertia( )
+EnhancedQuad::getResistingForceIncInertia()
 {
-  int tang_flag = 0 ; // don't get the tangent
+  int tang_flag = 0;
 
   static Vector res(8);
 
@@ -421,14 +416,11 @@ EnhancedQuad::getResistingForceIncInertia( )
 }
 
 
-//*********************************************************************
-// form inertia terms
-
 void
-EnhancedQuad::formInertiaTerms( int tangFlag ) 
+EnhancedQuad::formInertiaTerms(int tangFlag) 
 {
 
-  double shp[nShape][numberNodes] ;  // shape functions at a gauss point
+  double shp[nShape][numberNodes];  // shape functions at a gauss point
 
   static Vector momentum(NDF);
   mass.Zero( ) ;
@@ -438,7 +430,7 @@ EnhancedQuad::formInertiaTerms( int tangFlag )
 
     // get shape functions  
     double xsj; // determinant of jacaobian matrix
-    shape2d( pts[i][0], pts[i][1], xl, shp, xsj ) ;
+    shape2d( pts[i][0], pts[i][1], xl, shp, xsj );
     
     // volume element
     double dvol = wts[i] * xsj * thickness;
@@ -446,54 +438,52 @@ EnhancedQuad::formInertiaTerms( int tangFlag )
     // node loop to compute acceleration
     momentum.Zero( ) ;
     for (int j = 0; j < numberNodes; j++ ) 
-      // momentum += shp[massIndex][j] * ( theNodes[j]->getTrialAccel()  ) ; 
+      // momentum += shp[massIndex][j] * ( theNodes[j]->getTrialAccel()  );
       momentum.addVector( 1.0,
                           theNodes[j]->getTrialAccel(),
                           shp[massIndex][j]) ;
 
-    // density
-    double rho = materialPointers[i]->getRho();
+    const double density = materialPointers[i]->getRho();
 
     // multiply acceleration by density to form momentum
-    momentum *= rho ;
+    momentum *= density;
 
 
     // residual and tangent calculations node loops
     int jj = 0 ;
     for (int j = 0; j < numberNodes; j++ ) {
 
-      double temp = shp[massIndex][j] * dvol ;
+      double temp = shp[massIndex][j] * dvol;
 
       for (int p = 0; p < NDF; p++ )
-        resid( jj+p ) += ( temp * momentum(p) )  ;
+        resid( jj+p ) += ( temp * momentum(p) );
 
       if ( tangFlag == 1 ) {
 
-         // multiply by density
-         temp *= rho ;
+        temp *= density;
 
-         // node-node mass
-         int kk = 0 ;
-         for (int k = 0; k < numberNodes; k++ ) {
+        // node-node mass
+        int kk = 0;
+        for (int k = 0; k < numberNodes; k++ ) {
 
-            double massJK = temp * shp[massIndex][k] ;
+          double massJK = temp * shp[massIndex][k];
 
-            for (int p = 0; p < NDF; p++ )  
-              mass( jj+p, kk+p ) += massJK ;
-            
-            kk += NDF ;
-          }
-      } // end if tang_flag 
+          for (int p = 0; p < NDF; p++ )  
+            mass( jj+p, kk+p ) += massJK;
+          
+          kk += NDF;
+        }
+      }
 
-      jj += NDF ;
+      jj += NDF;
     }
   }
 }
 
 
-// form residual and tangent
+
 int
-EnhancedQuad::formResidAndTangent( int tang_flag ) 
+EnhancedQuad::formResidAndTangent(int tang_flag) 
 {
 
   static constexpr double tolerance = 1.0e-08 ;
@@ -501,9 +491,9 @@ EnhancedQuad::formResidAndTangent( int tang_flag )
 
   int success = 0;
 
-  double xsj[nip] ;  // determinants of jacobian matrix
-  double dvol[nip] ; // volume element
-  double Shape[nip][nShape][NEN]; // [nip] ; // all the shape functions
+  double xsj[nip];  // determinants of jacobian matrix
+  double dvol[nip]; // volume element
+  double Shape[nip][nShape][NEN]; // [nip]; // all the shape functions
 
   // compute Jacobian and inverse at center
   double L1 = 0.0 ;
@@ -511,13 +501,13 @@ EnhancedQuad::formResidAndTangent( int tang_flag )
 
   // Jacobian matrix at center of element
   static MatrixND<ndm,ndm> J0, J0inv; 
-  computeJacobian( L1, L2, xl, J0, J0inv ) ; 
+  computeJacobian( L1, L2, xl, J0, J0inv );
 
   // gauss loop to compute and save shape functions 
   for (int i = 0; i < nip; i++ ) {
 
     // get shape functions and jacobian determinant
-    shape2d( pts[i][0], pts[i][1], xl, Shape[i], xsj[i] ) ;
+    shape2d( pts[i][0], pts[i][1], xl, Shape[i], xsj[i] );
 
     // volume element to also be saved
     dvol[i] = wts[i] * xsj[i] * thickness;
@@ -558,7 +548,7 @@ EnhancedQuad::formResidAndTangent( int tang_flag )
       for (int j = 0; j < NEN; j++ )  {
 
         // compute B matrix 
-        computeB( j, Shape[i], B[j]) ;
+        computeB( j, Shape[i], B[j]);
       
         // nodal displacements 
         const Vector &ul = theNodes[j]->getTrialDisp( );
@@ -572,7 +562,7 @@ EnhancedQuad::formResidAndTangent( int tang_flag )
 
         MatrixND<nstress,NDF> BJ{}; // B matrix node J
         // compute B matrix 
-        computeBenhanced(j, pts[i][0], pts[i][1], xsj[i], J0inv, BJ) ; 
+        computeBenhanced(j, pts[i][0], pts[i][1], xsj[i], J0inv, BJ);
       
         // enhanced "displacements" 
         VectorND<NDF> Umode = {
@@ -596,7 +586,7 @@ EnhancedQuad::formResidAndTangent( int tang_flag )
       dd[i] = materialPointers[i]->getTangent();
 
       // multiply by volume element
-      dd[i] *= dvol[i] ;
+      dd[i] *= dvol[i];
 
 
       // enhanced residual and tangent calculations loops
@@ -605,14 +595,14 @@ EnhancedQuad::formResidAndTangent( int tang_flag )
       for (int j = 0; j < nModes; j++ ) {
 
         MatrixND<nstress,NDF> BJ;
-        computeBenhanced( j, pts[i][0], pts[i][1], xsj[i], J0inv, BJ ) ; 
+        computeBenhanced( j, pts[i][0], pts[i][1], xsj[i], J0inv, BJ );
 
         // residual
         residJ.addMatrixTransposeVector(0.0, BJ, stress[i], -1.0) ;
 
         // residual 
         for (int p = 0; p < NDF; p++ )
-          residE( jj+p ) += residJ(p)  ;
+          residE( jj+p ) += residJ(p);
 
         // 
         MatrixND<NDF, nstress> BJtranD = BJ^dd[i];
@@ -621,19 +611,19 @@ EnhancedQuad::formResidAndTangent( int tang_flag )
         for (int k = 0; k < nModes; k++ ) {
 
           MatrixND<nstress,NDF> BK;
-          computeBenhanced( k, pts[i][0], pts[i][1], xsj[i], J0inv, BK) ;
+          computeBenhanced(k, pts[i][0], pts[i][1], xsj[i], J0inv, BK);
   
-          const MatrixND<NDF, NDF> stiffJK =  BJtranD * BK ;
+          const MatrixND<NDF, NDF> stiffJK =  BJtranD * BK;
 
           for (int p = 0; p < NDF; p++ )  {
             for (int q = 0; q < NDF; q++ )
-              Kee( jj+p, kk+q ) += stiffJK( p, q ) ;
+              Kee( jj+p, kk+q ) += stiffJK( p, q );
           }
 
-          kk += NDF ;
+          kk += NDF;
         }
 
-        jj += NDF ;
+        jj += NDF;
       }
     }
 
@@ -676,7 +666,7 @@ EnhancedQuad::formResidAndTangent( int tang_flag )
     int jj = 0 ;
     for (int j = 0; j < NEN; j++ ) {
 
-      computeB( j, Shape[i], B[j]) ;
+      computeB( j, Shape[i], B[j]);
 
       // residual
       residJ.addMatrixTransposeVector(0.0, B[j], stress[i], 1.0) ;
@@ -700,10 +690,10 @@ EnhancedQuad::formResidAndTangent( int tang_flag )
 
           for (int p = 0; p < NDF; p++ )  {
             for (int q = 0; q < NDF; q++ )
-              stiff( jj+p, kk+q ) += stiffJK( p, q ) ;
+              stiff( jj+p, kk+q ) += stiffJK(p, q);
           }
 
-          kk += NDF ;
+          kk += NDF;
         }
 
         // node-enhanced stiffness Kue 
@@ -718,10 +708,10 @@ EnhancedQuad::formResidAndTangent( int tang_flag )
           
           for (int p = 0; p < NDF; p++ ) {
             for (int q = 0; q < NDF; q++ )
-              Kue( jj+p, kk+q ) += stiffJK( p, q ) ;
+              Kue( jj+p, kk+q ) += stiffJK( p, q );
           }
 
-          kk += NDF ;
+          kk += NDF;
         }
 
         // enhanced-node stiffness Keu 
@@ -738,7 +728,7 @@ EnhancedQuad::formResidAndTangent( int tang_flag )
               Keu( kk+p, jj+q ) += stiffKJ( p, q ) ;
           }  
 
-          kk += NDF ;
+          kk += NDF;
         }
 
       } // end if tang_flag 
@@ -754,10 +744,10 @@ EnhancedQuad::formResidAndTangent( int tang_flag )
   //
   if ( tang_flag == 1 ) {
     static Matrix KeeInvKeu(nEnhanced,numberDOF);
-    Kee.Solve( Keu, KeeInvKeu ) ;
+    Kee.Solve( Keu, KeeInvKeu );
 
     // stiff -= ( Kue * KeeInvKeu ) ;
-    stiff.addMatrixProduct(1.0,  Kue, KeeInvKeu, -1.0 ) ;
+    stiff.addMatrixProduct(1.0,  Kue, KeeInvKeu, -1.0 );
   }
 
   return success;
@@ -788,14 +778,14 @@ EnhancedQuad::computeBasis()
 
 //
 // shape function routine for four node quads
-void
+int
 EnhancedQuad::shape2d(double ss, double tt, 
                       const double x[2][4], 
                       double shp[3][4], 
-                      double &xsj)
+                      double &xsj) noexcept
 {
-  static constexpr double s[] = { -0.5,  0.5, 0.5, -0.5 } ;
-  static constexpr double t[] = { -0.5, -0.5, 0.5,  0.5 } ;
+  static constexpr double s[] = { -0.5,  0.5, 0.5, -0.5 };
+  static constexpr double t[] = { -0.5, -0.5, 0.5,  0.5 };
 
   static MatrixND<2,2> xs{};
   static MatrixND<2,2> sx{};
@@ -816,7 +806,7 @@ EnhancedQuad::shape2d(double ss, double tt,
     }
   }
 
-  xsj = xs(0,0)*xs(1,1) - xs(0,1)*xs(1,0) ;
+  xsj = xs(0,0)*xs(1,1) - xs(0,1)*xs(1,0);
 
   // inverse jacobian
   double jinv = 1.0 / xsj ;
@@ -829,12 +819,12 @@ EnhancedQuad::shape2d(double ss, double tt,
   // form global derivatives
   //
   for (int i = 0; i < 4; i++ ) {
-    double temp = shp[0][i]*sx(0,0) + shp[1][i]*sx(1,0) ;
-    shp[1][i] = shp[0][i]*sx(0,1) + shp[1][i]*sx(1,1) ;
+    double temp = shp[0][i]*sx(0,0) + shp[1][i]*sx(1,0);
+    shp[1][i] = shp[0][i]*sx(0,1) + shp[1][i]*sx(1,1);
     shp[0][i] = temp ;
   }
 
-  return;
+  return 0;
 }
 
 
@@ -954,12 +944,10 @@ EnhancedQuad::getResponse(int responseID, Information &eleInfo)
   }
 
   else if (responseID == 4) {
-
     // Loop over the integration points
     static Vector stresses(12);
     int cnt = 0;
     for (int i = 0; i < 4; i++) {
-
       // Get material stress response
       const Vector &sigma = materialPointers[i]->getStrain();
       stresses(cnt) = sigma(0);
@@ -968,7 +956,6 @@ EnhancedQuad::getResponse(int responseID, Information &eleInfo)
       cnt += 3;
     }
     return eleInfo.setVector(stresses);
-        
   }
   else
     return -1;

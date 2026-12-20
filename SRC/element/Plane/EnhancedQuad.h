@@ -4,6 +4,7 @@
 //
 //===----------------------------------------------------------------------===//
 //
+#pragma once
 #include <array>
 #include <ID.h> 
 #include <Vector.h>
@@ -12,6 +13,7 @@
 #include <Node.h>
 #include <NDMaterial.h>
 #include <quadrature/Plane/LegendreFixedQuadrilateral.h>
+
 
 namespace OpenSees {template<int n, int m, typename T> struct MatrixND;};
 
@@ -29,26 +31,25 @@ class EnhancedQuad : public Element,
 
     const char *getClassType() const {return "EnhancedQuad";}
 
-    void setDomain( Domain *theDomain );
+    void setDomain(Domain *);
 
-    int getNumExternalNodes( ) const ;
-    const ID &getExternalNodes( ) ;
+    int getNumExternalNodes() const;
+    const ID &getExternalNodes();
     Node **getNodePtrs();
 
-    int getNumDOF( ) ;
+    int getNumDOF();
 
     // methods dealing with state updates
-    int commitState( ) ;
-    int revertToLastCommit( ) ;
-    int revertToStart( ) ;
-    int update();
+    int commitState() override;
+    int revertToLastCommit() override;
+    int revertToStart() override;
+    int update() override;
 
     // return stiffness matrix 
     const Matrix &getTangentStiff();
     const Matrix &getInitialStiff();
     const Matrix &getMass();
 
-    // zero the load -- what load?
     void zeroLoad();
     int addLoad(ElementalLoad *theLoad, double loadFactor);
     int addInertiaLoadToUnbalance(const Vector &accel);
@@ -66,18 +67,17 @@ class EnhancedQuad : public Element,
 
   private:
     constexpr static int NEN = 4;
-    static constexpr int ndm = 2 ;
-    static constexpr int NDF = 2 ; 
-    static constexpr int nstress = 3 ; 
+    static constexpr int ndm = 2;
+    static constexpr int NDF = 2;
+    static constexpr int nstress = 3;
     static constexpr int numberNodes = 4 ;
     static constexpr int nip = 4 ;
-    static constexpr int nEnhanced = 4 ; 
+    static constexpr int nEnhanced = 4;
     static constexpr int nModes = 2 ;
     static constexpr int numberDOF = 8 ;
     static constexpr int nShape = 3 ;
     static constexpr int massIndex = nShape - 1 ;
 
-    //static data
     static Matrix stiff ;
     static Vector resid ;
     static Matrix mass ;
@@ -87,7 +87,7 @@ class EnhancedQuad : public Element,
     ID connectedExternalNodes ;  // node tags
     Node *theNodes[NEN] ;        // pointers to nodes
 
-    Vector alpha ; // enhanced strain parameters
+    Vector alpha; // enhanced strain parameters
 
     double thickness ;
 
@@ -95,28 +95,24 @@ class EnhancedQuad : public Element,
     NDMaterial *materialPointers[4] ; //pointers to materials
 
     // local nodal coordinates, two coordinates for each node
-    //    static double xl[2][4] ; 
-    static double xl[][4] ; 
+    //    static double xl[2][4] ;
+    static double xl[][4];
 
-    //compute local coordinates and basis
-    void computeBasis( ) ;
+    // compute local coordinates and basis
+    void computeBasis();
         
     //
-    int formResidAndTangent( int tang_flag ) ;
-
-    void formInertiaTerms( int tangFlag ) ;
-
+    int formResidAndTangent(int tang_flag );
+    void formInertiaTerms(int tangFlag );
     void computeB(int node, const double shp[3][4], 
                           OpenSees::MatrixND<3,2,double> &B);
 
-    //shape function routine for four node quads
-    void shape2d( double ss, double tt, 
+    static int
+    shape2d( double ss, double tt, 
                   const double x[2][4], 
                   double shp[3][4], 
-                  double &xsj ) ;
+                  double &xsj ) noexcept;
 
     Vector *load;
     Matrix *Ki;
-} ; 
-
-
+};

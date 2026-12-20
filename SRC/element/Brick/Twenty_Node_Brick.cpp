@@ -34,7 +34,6 @@
 #include <Domain.h>
 #include <Logging.h>
 #include <Twenty_Node_Brick.h>
-#include <shp3d.h>
 #include <shp3dv.h>
 #include <ElementResponse.h>
 #include <ElementalLoad.h>
@@ -56,7 +55,7 @@ double Twenty_Node_Brick::dvolu[27];
 
 Twenty_Node_Brick::Twenty_Node_Brick()
  : Element(0, ELE_TAG_Twenty_Node_Brick),
-   connectedExternalNodes(20),
+   connectedExternalNodes(NEN),
    applyLoad(0),
    load(0),
    Ki(0)
@@ -76,7 +75,7 @@ Twenty_Node_Brick::Twenty_Node_Brick(int tag,
                                      NDMaterial& theMaterial, 
                                      double b1, double b2, double b3)
  : Element(tag, ELE_TAG_Twenty_Node_Brick),
-   connectedExternalNodes(20),
+   connectedExternalNodes(NEN),
    applyLoad(0),
    load(0),
    Ki(0)
@@ -88,8 +87,6 @@ Twenty_Node_Brick::Twenty_Node_Brick(int tag,
     connectedExternalNodes(i) = node_tags[i];
 
 
-  // Allocate arrays of pointers to NDMaterials
-  // materialPointers = new NDMaterial*[nintu];
 
   for (int i = 0; i < nintu; i++) {
     materialPointers[i] = theMaterial.getCopy("ThreeDimensional");
@@ -128,7 +125,6 @@ Twenty_Node_Brick::~Twenty_Node_Brick()
 }
 
 
-//set domain
 void
 Twenty_Node_Brick::setDomain(Domain* theDomain)
 {
@@ -255,7 +251,7 @@ Twenty_Node_Brick::update()
   for (int i = 0; i < nintu; i++) {
     // compute Jacobian and global shape functions
     double xsj;
-    Jacobian3d(i, xsj, 0);
+    Jacobian3d(i, xsj);
     // volume element to also be saved
     dvolu[i] = wu[i] * xsj;
     volume += dvolu[i];
@@ -318,8 +314,6 @@ Twenty_Node_Brick::update()
 }
 
 
-// return tangent stiffness matrix
-
 const Matrix&
 Twenty_Node_Brick::getTangentStiff()
 {
@@ -339,10 +333,6 @@ Twenty_Node_Brick::getInitialStiff()
 const Matrix&
 Twenty_Node_Brick::getStiff(int flag)
 {
-  if (flag != 0 && flag != 1) {
-    opserr << "FATAL Twenty_Node_Brick::getStiff() - illegal use\n";
-  }
-
 
   if (flag == 0 && Ki != nullptr)
     return *Ki;
@@ -359,7 +349,7 @@ Twenty_Node_Brick::getStiff(int flag)
 
     // compute Jacobian and global shape functions
     double xsj; // determinant jacaobian matrix
-    Jacobian3d(i, xsj, 0);
+    Jacobian3d(i, xsj);
 
     // volume element to also be saved
     dvolu[i] = wu[i] * xsj;
@@ -383,8 +373,6 @@ Twenty_Node_Brick::getStiff(int flag)
       D = materialPointers[i]->getInitialTangent();
     else
       D = materialPointers[i]->getTangent();
-
-
 
     for (int j = 0; j < NEN; j++) {
 
@@ -506,9 +494,7 @@ Twenty_Node_Brick::zeroLoad()
 
 
 int
-
 Twenty_Node_Brick::addLoad(ElementalLoad* theLoad, double loadFactor)
-
 {
   // Added option for applying body forces in load pattern: C.McGann, U.Washington
   int type;
@@ -529,7 +515,6 @@ Twenty_Node_Brick::addLoad(ElementalLoad* theLoad, double loadFactor)
     appliedB[1] += loadFactor * data(1) * b[1];
     appliedB[2] += loadFactor * data(2) * b[2];
     return 0;
-
   }
   
   else {
@@ -574,7 +559,7 @@ Twenty_Node_Brick::addInertiaLoadToUnbalance(const Vector& accel)
 
   // create the load vector if one does not exist
 
-  if (load == 0)
+  if (load == nullptr)
     load = new Vector(60);
 
 
@@ -608,14 +593,13 @@ Twenty_Node_Brick::getResistingForce()
 
     // compute Jacobian and global shape functions
     double xsj;
-    Jacobian3d(i, xsj, 0);
+    Jacobian3d(i, xsj);
 
     // volume element to also be saved
 
     dvolu[i] = wu[i] * xsj;
 
     volume += dvolu[i];
-
   }
 
 
@@ -678,8 +662,8 @@ Twenty_Node_Brick::getResistingForce()
         resid(j * 3)     -= dvolu[i] * (shgu[3][j][i] * r * b[0]);
         resid(j * 3 + 1) -= dvolu[i] * (shgu[3][j][i] * r * b[1]);
         resid(j * 3 + 2) -= dvolu[i] * (shgu[3][j][i] * r * b[2]);
-
-      } else {
+      }
+      else {
         resid(j * 3)     -= dvolu[i] * (shgu[3][j][i] * r * appliedB[0]);
         resid(j * 3 + 1) -= dvolu[i] * (shgu[3][j][i] * r * appliedB[1]);
         resid(j * 3 + 2) -= dvolu[i] * (shgu[3][j][i] * r * appliedB[2]);
@@ -697,7 +681,7 @@ Twenty_Node_Brick::getResistingForce()
 }
 
 
-//get residual with inertia terms
+// get residual with inertia terms
 
 const Vector&
 Twenty_Node_Brick::getResistingForceIncInertia()
@@ -747,7 +731,6 @@ Twenty_Node_Brick::getResistingForceIncInertia()
 
   this->getDamp();
 
-
   for (int i = 0; i < 60; i++) {
     for (int j = 0; j < 60; j++) {
       resid(i) += damp(i, j) * a[j];
@@ -778,7 +761,7 @@ Twenty_Node_Brick::formInertiaTerms(int tangFlag)
 
     // compute Jacobian and global shape functions
     double xsj;
-    Jacobian3d(i, xsj, 0);
+    Jacobian3d(i, xsj);
 
     // volume element to also be saved
 
@@ -967,48 +950,29 @@ Twenty_Node_Brick::compuLocalShapeFunction()
 }
 
 
-void
-Twenty_Node_Brick::Jacobian3d(int gaussPoint, double& xsj, int mode)
+int
+Twenty_Node_Brick::Jacobian3d(int gaussPoint, double& xsj)
 {
-
-  int i, j, k, nint, nen;
-  double rxsj, c1, c2, c3;
   static double xs[3][3];
   static double ad[3][3];
   static double shp[4][NEN];
 
 
-  if (mode == 0) { // solid
-    nint = nintu;
-    nen  = NEN;
-  }
-  else {
-    opserr << "Twenty_Node_Brick::Jacobian3d - illegal mode: " << mode << "\n";
-  }
-
 
   for (int j = 0; j < NEN; j++) {
-
     for (int i = 0; i < 4; i++) {
-
-      if (mode == 0)
-        shp[i][j] = shlu[i][j][gaussPoint];
-
-      else {
-        opserr << "Twenty_Node_Brick::Jacobian3d - illegal mode: " << mode << "\n";
-      } //end if
+      shp[i][j] = shlu[i][j][gaussPoint];
     }
   }
 
 
-  //Compute jacobian transformation
-
+  // Compute jacobian transformation
 
   for (int j = 0; j < 3; j++) {
     for (int k = 0; k < 3; k++) {
       xs[j][k] = 0;
 
-      for (int i = 0; i < nen; i++) {
+      for (int i = 0; i < NEN; i++) {
         xs[j][k] += xl[j][i] * shp[k][i];
       }
     }
@@ -1039,59 +1003,44 @@ Twenty_Node_Brick::Jacobian3d(int gaussPoint, double& xsj, int mode)
 
     opserr << "Twenty_Node_Brick::Jacobian3d - Non-positive Jacobian: " << xsj << "\n";
 
-    for (int i = 0; i < nen; i++) {
+    for (int i = 0; i < NEN; i++) {
       printf("%5d %15.6e %15.6e %15.6e %15.6e\n", i,
              shp[0][i], shp[1][i], shp[2][i], shp[3][i]);
     }
-
-
-    exit(-1);
+    return -1;
   }
 
 
-  rxsj = 1.0 / xsj;
+  double rxsj = 1.0 / xsj;
 
 
-  //Compute jacobian inverse
-
-
+  // Compute jacobian inverse
   for (int j = 0; j < 3; j++) {
     for (int i = 0; i < 3; i++)
-
       xs[i][j] = ad[i][j] * rxsj;
-
   }
 
 
   // Compute derivatives with repect to global coords.
 
 
-  for (int k = 0; k < nen; k++) {
-
-    c1 = shp[0][k] * xs[0][0] + shp[1][k] * xs[1][0] + shp[2][k] * xs[2][0];
-    c2 = shp[0][k] * xs[0][1] + shp[1][k] * xs[1][1] + shp[2][k] * xs[2][1];
-    c3 = shp[0][k] * xs[0][2] + shp[1][k] * xs[1][2] + shp[2][k] * xs[2][2];
+  for (int k = 0; k < NEN; k++) {
+    double c1 = shp[0][k] * xs[0][0] + shp[1][k] * xs[1][0] + shp[2][k] * xs[2][0];
+    double c2 = shp[0][k] * xs[0][1] + shp[1][k] * xs[1][1] + shp[2][k] * xs[2][1];
+    double c3 = shp[0][k] * xs[0][2] + shp[1][k] * xs[1][2] + shp[2][k] * xs[2][2];
 
     shp[0][k] = c1;
     shp[1][k] = c2;
     shp[2][k] = c3;
+  }
 
-  } // end for k
 
-
-  for (int j = 0; j < nen; j++) {
-
-    for (int i = 0; i < 4; i++) {
-
-      if (mode == 0)
-        shgu[i][j][gaussPoint] = shp[i][j];
-
-      else {
-        opserr << "Twenty_Node_Brick::Jacobian3d - illegal mode: " << mode << "\n";
-        exit(-1);
-      } //end if
+  for (int j = 0; j < NEN; j++) {
+    for (int i = 0; i < 4; i++) { // TODO: why 4?
+      shgu[i][j][gaussPoint] = shp[i][j];
     }
   }
+  return 0;
 }
 
 
