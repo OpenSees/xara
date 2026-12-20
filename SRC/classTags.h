@@ -880,8 +880,6 @@
 #define BEAM_INTEGRATION_TAG_MidDistance     40
 #define BEAM_INTEGRATION_TAG_Chebyshev     401
 
-#define BEAM_INTEGRATION_TAG_ConcentratedPlasticity     41
-#define BEAM_INTEGRATION_TAG_ConcentratedCurvature     42
 
 #define BEAM_INTEGRATION_TAG_HingeMidpoint 10
 #define BEAM_INTEGRATION_TAG_HingeEndpoint 11
