@@ -26,9 +26,7 @@
 // Created: 04/2000
 // Revision: A
 //
-#ifndef CrdTransf_h
-#define CrdTransf_h
-
+#pragma once
 #include <MovableObject.h>
 #include <TaggedObject.h>
 
@@ -42,11 +40,10 @@ class CrdTransf: public TaggedObject, public MovableObject
 {
 public:
     CrdTransf(int tag, int classTag);
-    // CrdTransf();
     virtual ~CrdTransf();
 
-    virtual CrdTransf *getCopy2d() {return nullptr;};
-    virtual CrdTransf *getCopy3d() {return nullptr;};
+    virtual CrdTransf *getCopy2d() {return nullptr;}
+    virtual CrdTransf *getCopy3d() {return nullptr;}
 
     virtual int getLocalAxes(Vector &x, Vector &y, Vector &z);
     virtual int getRigidOffsets(Vector &offsets);
@@ -91,8 +88,5 @@ public:
     virtual bool   isShapeSensitivity() {return false;}
     virtual double getLengthGrad() {return 0.0;}
     virtual double getd1overLdh() {return 0.0;}
-    //
-private:
-};
 
-#endif
+};

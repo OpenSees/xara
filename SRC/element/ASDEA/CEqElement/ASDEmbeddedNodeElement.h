@@ -28,9 +28,7 @@
 //
 // 
 
-#ifndef ASDEmbeddedNodeElement_h
-#define ASDEmbeddedNodeElement_h
-
+#pragma once
 #include <Element.h>
 #include <ID.h>
 #include <Vector.h>
@@ -44,8 +42,8 @@ public:
 
     // life cycle
     ASDEmbeddedNodeElement();
-    ASDEmbeddedNodeElement(int tag, int cNode, int rNode1, int rNode2, int rNode3, bool rot_flag, double K);
-    ASDEmbeddedNodeElement(int tag, int cNode, int rNode1, int rNode2, int rNode3, int rNode4, bool rot_flag, double K);
+    ASDEmbeddedNodeElement(int tag, int cNode, int rNode1, int rNode2, int rNode3, bool rot_flag, bool p_flag, double K, double KP);
+    ASDEmbeddedNodeElement(int tag, int cNode, int rNode1, int rNode2, int rNode3, int rNode4, bool rot_flag, bool p_flag, double K, double KP);
     virtual ~ASDEmbeddedNodeElement();
 
     // domain
@@ -70,6 +68,7 @@ public:
     const Matrix& getTangentStiff();
     const Matrix& getInitialStiff();
     const Matrix& getMass();
+    const Matrix& getDamp();
 
     // methods for applying loads
     int addInertiaLoadToUnbalance(const Vector& accel);
@@ -78,18 +77,17 @@ public:
     const Vector& getResistingForce();
     const Vector& getResistingForceIncInertia();
 
-    // public methods for element output
-    int sendSelf(int commitTag, Channel& theChannel);
-    int recvSelf(int commitTag, Channel& theChannel, FEM_ObjectBroker& theBroker);
-
 private:
     const Vector& getGlobalDisplacements() const;
     const Matrix& TRI_2D_U();
     const Matrix& TRI_2D_UR();
+    const Matrix& TRI_2D_UP();
     const Matrix& TRI_3D_U();
     const Matrix& TRI_3D_UR();
+    const Matrix& TRI_3D_UP();
     const Matrix& TET_3D_U();
     const Matrix& TET_3D_UR();
+    const Matrix& TET_3D_UP();
 
 private:
 
@@ -108,15 +106,16 @@ private:
     bool m_rot_c_flag = false;
     // true if the constrained node has rotational DOFs and the user flag is true
     bool m_rot_c = false;
+    bool m_p_flag = false;
+    bool m_up = false;
     // a vector containing the local id mapping for assembling
     // into the element matrix and vectors
     ID m_mapping;
     // stiffness penalty value to impose the constraint
     double m_K = 1.0e18;
+    double m_KP = 1.0e18;
     // initial displacements
     Vector m_U0;
     bool m_U0_computed = false;
 
 };
-
-#endif // ASDEmbeddedNodeElement_h

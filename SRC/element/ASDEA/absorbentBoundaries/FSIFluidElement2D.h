@@ -53,7 +53,7 @@ public:
     virtual ~FSIFluidElement2D();
 
     // class type
-    const char* getClassType(void) const;
+    const char* getClassType() const;
 
     // domain
     void setDomain(Domain* theDomain);
@@ -85,10 +85,6 @@ public:
     // methods for obtaining resisting force (force includes elemental loads)
     const Vector& getResistingForce();
     const Vector& getResistingForceIncInertia();
-
-    // public methods for element output
-    int sendSelf(int commitTag, Channel& theChannel);
-    int recvSelf(int commitTag, Channel& theChannel, FEM_ObjectBroker& theBroker);
 
 private:
     const Vector& getU() const;
