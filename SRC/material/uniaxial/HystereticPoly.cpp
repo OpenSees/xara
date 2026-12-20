@@ -35,7 +35,6 @@
 #include <HystereticPoly.h>
 #include <Vector.h>
 #include <Matrix.h>
-#include <Channel.h>
 #include <Information.h>
 #include <Parameter.h>
 
@@ -271,76 +270,9 @@ UniaxialMaterial* HystereticPoly::getCopy ()
    return theCopy;
 }
 
-int HystereticPoly::sendSelf (int commitTag, Channel& theChannel)
-{
-   int res = 0;
-   static Vector data(10);
-   data(0) = this->getTag();
 
-   // Material properties
-   data(1) = k1;
-   data(2) = k2;
-   data(3) = a;
-   data(4) = c;
-   data(5) = d;
-   
-   // State variables from last converged state
-   data(6) = Cstrain;
-   data(7) = Cstress;
-   data(8) = Ctangent;
-
-   // New variables
-   data(9) = tol;
-
-   // Data is only sent after convergence, so no trial variables
-   // need to be sent through data vector
-
-   res = theChannel.sendVector(this->getDbTag(), commitTag, data);
-   if (res < 0) 
-      opserr << "HystereticPoly::sendSelf() - failed to send data\n";
-
-   return res;
-}
-
-int HystereticPoly::recvSelf (int commitTag, Channel& theChannel,
-                                FEM_ObjectBroker& theBroker)
-{
-   int res = 0;
-   static Vector data(10);
-   res = theChannel.recvVector(this->getDbTag(), commitTag, data);
-  
-   if (res < 0) {
-      opserr << "HystereticPoly::recvSelf() - failed to receive data\n";
-      this->setTag(0);      
-   }
-   else {
-      this->setTag(int(data(0)));
-
-   k1 = data(1);
-   k2 = data(2);
-   a = data(3);
-   c = data(4);
-   d = data(5);
-   
-   // State variables from last converged state
-   Cstrain = data(6);
-   Cstress = data(7);
-   Ctangent = data(8);
-
-   // New variables
-   tol = data(9);
-
-      // Copy converged state values into trial values
-      Tstrain = Cstrain;
-      Tstress = Cstress;
-      Ttangent = Ctangent;
-   }
-    
-   return res;
-}
-
-
-void HystereticPoly::Print (OPS_Stream& s, int flag)
+void 
+HystereticPoly::Print(OPS_Stream& s, int flag)
 {
    s << "HystereticPoly tag: " << this->getTag() << endln;
    /*s << "  ka: " << k1 << " ";

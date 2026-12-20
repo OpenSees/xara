@@ -47,7 +47,7 @@ class DoddRestr : public UniaxialMaterial
 
     ~DoddRestr();
 
-    const char *getClassType(void) const {return "DoddRestr";};
+    const char *getClassType() const {return "DoddRestr";}
 
     int setTrialStrain(double strain, double strainRate = 0.0);
 	int setTrial (double strain, double &stress, double &tangent, double strainRate = 0.0);
@@ -55,7 +55,7 @@ class DoddRestr : public UniaxialMaterial
     double getStress(void);
     double getTangent(void);
 
-    double getInitialTangent(void) {return Eo;};
+    double getInitialTangent() {return Eo;}
 
     int commitState(void);
     int revertToLastCommit(void);    
@@ -67,7 +67,7 @@ class DoddRestr : public UniaxialMaterial
     int recvSelf(int commitTag, Channel &theChannel, 
                  FEM_ObjectBroker &theBroker);    
     
-    void Print(OPS_Stream &s, int flag =0);
+    void Print(OPS_Stream &s, int flag);
     
   private:
     double Eo;		 // initial Young's modulus
