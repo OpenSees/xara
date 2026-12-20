@@ -51,7 +51,7 @@ void * OPS_ADD_RUNTIME_VPV(OPS_Bilin)
   static int numBilinMaterials = 0;
   if (numBilinMaterials == 0) {
     numBilinMaterials++;
-    opserr << "WARNING: DO NOT USE THE \"Bilin\" MATERIAL, IT HAS BEEN REPLACED. Use \"IMKBilin\" or \"HystereticSM\" INSTEAD.\n";
+    opserr << "WARNING: DO NOT USE THE \"Bilin\" MATERIAL, IT HAS BEEN REPLACED. Use \"IMKBilin\" INSTEAD.\n";
   }
 
   // Pointer to a uniaxial material that will be returned

@@ -85,7 +85,7 @@
 #define MAT_TAG_Steel01				 5
 #define MAT_TAG_Hardening			 6
 #define MAT_TAG_Hysteretic			 7
-#define MAT_TAG_HystereticSM		1969  // Silvia Mazzoni, 2022
+// Material class tag 1969 is reserved (removed material).
 #define MAT_TAG_OOHysteretic  	1976
 #define MAT_TAG_EPPGap				 8
 #define MAT_TAG_Viscous				 9
@@ -880,8 +880,6 @@
 #define BEAM_INTEGRATION_TAG_MidDistance     40
 #define BEAM_INTEGRATION_TAG_Chebyshev     401
 
-#define BEAM_INTEGRATION_TAG_ConcentratedPlasticity     41
-#define BEAM_INTEGRATION_TAG_ConcentratedCurvature     42
 
 #define BEAM_INTEGRATION_TAG_HingeMidpoint 10
 #define BEAM_INTEGRATION_TAG_HingeEndpoint 11
