@@ -1171,10 +1171,6 @@ void MixedBeamColumn3d::Print(OPS_Stream &s, int flag) {
 }
 
 
-OPS_Stream &operator<<(OPS_Stream &s, MixedBeamColumn3d &E) {
-  E.Print(s);
-  return s;
-}
 
 
 Response* MixedBeamColumn3d::setResponse(const char **argv, int argc,

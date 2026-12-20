@@ -56,48 +56,52 @@ class MixedBeamColumnAsym3d : public Element
   public:
     // constructors
     MixedBeamColumnAsym3d (int tag, int nodeI, int nodeJ,
-            int numSections, SectionForceDeformation **sectionPtrs, BeamIntegration &bi,
-            CrdTransf &coordTransf, double ys, double zs, double massDensPerUnitLength, int doRayleigh, bool geomLinear);
-    MixedBeamColumnAsym3d ();
+            int numSections, 
+            SectionForceDeformation **sectionPtrs, 
+            BeamIntegration &bi,
+            CrdTransf &coordTransf, double ys, double zs, 
+            double massDensPerUnitLength, 
+            int doRayleigh, bool geomLinear);
+    MixedBeamColumnAsym3d();
 
     // destructor
     ~MixedBeamColumnAsym3d();
 
+    const char *getClassType() const {return "MixedBeamColumnAsym3d";}
+
     // public methods to obtain information about dof & connectivity
-    int getNumExternalNodes(void) const;
-    const ID &getExternalNodes(void);
-    Node **getNodePtrs(void);
-    int getNumDOF(void);
+    int getNumExternalNodes() const;
+    const ID &getExternalNodes();
+    Node **getNodePtrs();
+    int getNumDOF();
     void setDomain(Domain *theDomain);
 
     // public methods to set the state of the element
-    int commitState(void);
-    int revertToLastCommit(void);
-    int revertToStart(void);
-    int update(void);
+    int commitState();
+    int revertToLastCommit();
+    int revertToStart();
+    int update();
 
     // public methods to obtain stiffness, mass, damping and residual information
-    const Matrix &getTangentStiff(void);
-    const Matrix &getInitialStiff(void);
-    const Matrix &getMass(void);
-    const Matrix &getDamp(void);
+    const Matrix &getTangentStiff();
+    const Matrix &getInitialStiff();
+    const Matrix &getMass();
+    const Matrix &getDamp();
 
-    void zeroLoad(void);
+    void zeroLoad();
     int addLoad(ElementalLoad *theLoad, double loadFactor);
 
-    const Vector &getResistingForce(void);
-    const Vector &getResistingForceIncInertia(void);
+    const Vector &getResistingForce();
+    const Vector &getResistingForceIncInertia();
 
     // public methods for output
     int sendSelf(int cTag, Channel &theChannel);
     int recvSelf(int cTag, Channel &theChannel, FEM_ObjectBroker &theBroker);
-    void Print(OPS_Stream &s, int flag = 0);
-    friend OPS_Stream &operator<<(OPS_Stream &s, MixedBeamColumnAsym3d &E);
+    void Print(OPS_Stream &s, int flag);
 
     Response* setResponse(const char **argv, int argc, OPS_Stream &output);
     int getResponse(int responseID, Information &eleInfo);
 
-    const char *getClassType(void) const {return "MixedBeamColumnAsym3d";};
 
   private:
     // Private Functions - Shape Functions

@@ -28,7 +28,7 @@
 // Written by: Rodrigo Carreno 
 //
 // Description: This file contains the class definition for the steel material originally
-// developed by DOdd and Restrepo, with added corrections for efficiency, stability and 
+// developed by Dodd and Restrepo, with added corrections for efficiency, stability and 
 // including post fracture behavior.
 //
 // What: "@(#) SteelDRC.h, revA" 
@@ -48,29 +48,29 @@ class SteelDRC : public UniaxialMaterial
 		double esh1, double fsh1, double eft, double omegaFac, int bauschType, 
 		int stiffoption, double C_visc, double alpha, double Dfu);
     SteelDRC(int tag=0);
-	//SteelDRC();
+
     ~SteelDRC();
 
     int setTrialStrain(double strain, double strainRate); 
-    double getStrain(void);
-	double getStrainRate(void);
-    double getStress(void);
-    double getTangent(void);
+    double getStrain();
+	double getStrainRate();
+    double getStress();
+    double getTangent();
 
-	const char *getClassType(void) const {return "SteelDRC";};
-    double getInitialTangent(void);
+	const char *getClassType() const {return "SteelDRC";}
+    double getInitialTangent();
 
-    int commitState(void);
-    int revertToLastCommit(void);    
-    int revertToStart(void);    
+    int commitState();
+    int revertToLastCommit();    
+    int revertToStart();    
 
-    UniaxialMaterial *getCopy(void);
+    UniaxialMaterial *getCopy();
     
     int sendSelf(int commitTag, Channel &theChannel);  
     int recvSelf(int commitTag, Channel &theChannel, 
 		 FEM_ObjectBroker &theBroker);    
     
-    void Print(OPS_Stream &s, int flag =0);
+    void Print(OPS_Stream &s, int flag);
     
   private:
 	double fyEng; // Yield stress in engineering coordinates

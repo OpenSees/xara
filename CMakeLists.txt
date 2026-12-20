@@ -120,10 +120,10 @@ if (UNIX)
 
 elseif (WIN32) # NOTE: this will execute for both 32-bit and 64-bit builds.
   message(STATUS ":: Windows")
-  add_compile_definitions(_WIN32 _TCL85)
+  add_compile_definitions(_WIN32)
+  add_compile_definitions($<$<COMPILE_LANG_AND_ID:CXX,MSVC>:_CRT_SECURE_NO_WARNINGS>)
   # Optimize for Architecture Specifics
   add_compile_options($<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/favor:INTEL64>)
-  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 endif()
 
 if (CMAKE_BUILD_TYPE STREQUAL "RELEASE")
@@ -231,6 +231,17 @@ endfunction()
 #                            Dependencies
 #
 #==============================================================================
+add_library(Xara_LAPACK INTERFACE)
+add_library(Xara::LAPACK ALIAS Xara_LAPACK)
+
+target_link_libraries(Xara_LAPACK INTERFACE
+  ${LAPACK_LIBRARIES}
+  ${BLAS_LIBRARIES}
+)
+
+find_package(MPI QUIET COMPONENTS C CXX Fortran)
+option(Xara_MumpsSV_Parallel "Include parallel Mumps solver" ${MPI_FOUND})
+
 add_subdirectory(OTHER)
 
 find_package(TCL)
@@ -319,8 +330,7 @@ add_library(OPS_Numerics           INTERFACE)
 target_link_libraries(OPS_Numerics INTERFACE
   ${ARPACK_LIBRARIES} 
   ${SUPERLU_LIBRARIES}
-  ${LAPACK_LIBRARIES}
-  ${BLAS_LIBRARIES}
+  Xara::LAPACK
 )
 
 add_library(FastMath INTERFACE)
@@ -379,12 +389,12 @@ add_library(OPS_Damage             OBJECT)
 
 add_library(Xara_InterpreterCore   OBJECT)
 add_library(Xara_InterpreterRT     OBJECT)
-add_library(Xara_InterpreterMP     OBJECT)
+add_library(Xara_InterpreterMP     OBJECT EXCLUDE_FROM_ALL)
 # add_library(XaraCmdsRT             OBJECT)
 # add_library(XaraCmdsMP             OBJECT)
 add_library(XaraCmds_Analysis      OBJECT)
 add_library(XaraCmds_AnalysisRT    OBJECT)
-add_library(XaraCmds_AnalysisMP    OBJECT)
+add_library(XaraCmds_AnalysisMP    OBJECT EXCLUDE_FROM_ALL)
 add_library(XaraCmds_Modeling      OBJECT)
 add_library(XaraCmds_General       OBJECT)
 

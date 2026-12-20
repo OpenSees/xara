@@ -50,6 +50,8 @@ class MixedBeamColumn3d : public Element
     // destructor
     ~MixedBeamColumn3d();
 
+    const char *getClassType() const {return "MixedBeamColumn3d";}
+
     // public methods to obtain information about dof & connectivity
     int getNumExternalNodes(void) const;
     const ID &getExternalNodes(void);
@@ -78,13 +80,12 @@ class MixedBeamColumn3d : public Element
     // public methods for output
     int sendSelf(int cTag, Channel &theChannel);
     int recvSelf(int cTag, Channel &theChannel, FEM_ObjectBroker &theBroker);
-    void Print(OPS_Stream &s, int flag = 0);
-    friend OPS_Stream &operator<<(OPS_Stream &s, MixedBeamColumn3d &E);
+
+    void Print(OPS_Stream &s, int flag);
 
     Response* setResponse(const char **argv, int argc, OPS_Stream &output);
     int getResponse(int responseID, Information &eleInfo);
 
-    const char *getClassType(void) const {return "MixedBeamColumn3d";};
   private:
     // Private Functions - Shape Functions
     Matrix getNld_hat(int sec, const Vector &v, double L, bool geomLinear);
