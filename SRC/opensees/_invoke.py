@@ -1,3 +1,4 @@
+# Deprecated
 from functools import partial
 
 class _Handle:
