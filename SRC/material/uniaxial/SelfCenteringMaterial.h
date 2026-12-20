@@ -17,14 +17,11 @@
 **   Filip C. Filippou (filippou@ce.berkeley.edu)                     **
 **                                                                    **
 ** ****************************************************************** */
-
+//
 // $Revision: 1.2 $
 // $Date: 2008-04-14 21:27:16 $
 // $Source: /usr/local/cvs/OpenSees/SRC/material/uniaxial/SelfCenteringMaterial.h,v $
-
-#ifndef SelfCenteringMaterial_h
-#define SelfCenteringMaterial_h
-
+//
 // Written: JAE
 // Created: Oct 2007
 //
@@ -33,9 +30,8 @@
 // the abstraction for a one-dimensional rate-independent 
 // flag-shaped hysteresis with the possibility of permanent plastic
 // deformation at large strains.
-
+#pragma once
 #include <UniaxialMaterial.h>
-//#include <Matrix.h>
 
 class SelfCenteringMaterial : public UniaxialMaterial
 {
@@ -46,24 +42,20 @@ class SelfCenteringMaterial : public UniaxialMaterial
     SelfCenteringMaterial();
     ~SelfCenteringMaterial();
 
-    const char *getClassType(void) const {return "SelfCenteringMaterial";};
+    const char *getClassType() const {return "SelfCenteringMaterial";}
 
     int setTrialStrain(double strain, double strainRate = 0.0); 
-    double getStrain(void);          
-    double getStress(void);
-    double getTangent(void);
-    double getInitialTangent(void) {return k1;};
+    double getStrain();          
+    double getStress();
+    double getTangent();
+    double getInitialTangent() {return k1;}
 
-    int commitState(void);
-    int revertToLastCommit(void);    
-    int revertToStart(void);  
+    int commitState();
+    int revertToLastCommit();    
+    int revertToStart();  
 
-    UniaxialMaterial *getCopy(void);
-    
-    int sendSelf(int commitTag, Channel &theChannel);  
-    int recvSelf(int commitTag, Channel &theChannel, 
-		 FEM_ObjectBroker &theBroker);    
-    
+    UniaxialMaterial *getCopy();
+
     void Print(OPS_Stream &, int flag) final;
 
   private:
@@ -120,7 +112,3 @@ class SelfCenteringMaterial : public UniaxialMaterial
     double Cstress;		// Committed Strain
     double Ctangent;		// Committed Strain
 };
-
-
-#endif
-

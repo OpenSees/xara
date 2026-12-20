@@ -22,25 +22,24 @@
 #include <IMKPinching.h>
 #include <elementAPI.h>
 #include <Vector.h>
-#include <Channel.h>
 #include <OPS_Globals.h>
 #include <algorithm>
 
 #include <cstdlib>
 #include <iomanip>
 #include <iostream>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string>
-using namespace std;
 
-static int numIMKPinchingMaterials = 0;
+using namespace std;
 
 void * OPS_ADD_RUNTIME_VPV(OPS_IMKPinching)
 {
+
+    static int numIMKPinchingMaterials = 0;
     if (numIMKPinchingMaterials == 0) {
         numIMKPinchingMaterials++;
-        opserr << "IMK with Pinched Response - Code by AE_KI (Sep23)\n";
+        opslog << "IMK with Pinched Response - Code by AE_KI (Sep23)\n";
     }
 
     // Pointer to a uniaxial material that will be returned
@@ -453,33 +452,33 @@ int IMKPinching::setTrialStrain(double strain, double strainRate)
     return 0;
 }
 
-double IMKPinching::getStress(void)
+double 
+IMKPinching::getStress()
 {
-    //cout << " getStress" << endln;
     return (Fi);
 }
 
-double IMKPinching::getTangent(void)
+double 
+IMKPinching::getTangent()
 {
-    //cout << " getTangent" << endln;
     return (KgetTangent);
 }
 
-double IMKPinching::getInitialTangent(void)
+double 
+IMKPinching::getInitialTangent()
 {
-    //cout << " getInitialTangent" << endln;
     return (Ke);
 }
 
-double IMKPinching::getStrain(void)
+double 
+IMKPinching::getStrain()
 {
-    //cout << " getStrain" << endln;
     return (Ui);
 }
 
-int IMKPinching::commitState(void)
+int 
+IMKPinching::commitState()
 {
-    //cout << " commitState" << endln;
 
     //commit trial  variables
 // 12 Pos U and F
@@ -526,9 +525,9 @@ int IMKPinching::commitState(void)
     return 0;
 }
 
-int IMKPinching::revertToLastCommit(void)
+int 
+IMKPinching::revertToLastCommit()
 {
-    //cout << " revertToLastCommit" << endln;
     //the opposite of commit trial history variables
 // 12 Positive U and F
     posUy = cPosUy;
@@ -640,7 +639,7 @@ int IMKPinching::revertToStart(void)
 }
 
 UniaxialMaterial *
-IMKPinching::getCopy(void)
+IMKPinching::getCopy()
 {
     IMKPinching *theCopy = new IMKPinching(this->getTag(), Ke,
         posUy_0, posUcap_0, posUu_0, posFy_0, posFcapFy_0, posFresFy_0,
@@ -652,288 +651,13 @@ IMKPinching::getCopy(void)
     return theCopy;
 }
 
-int IMKPinching::sendSelf(int cTag, Channel &theChannel)
+
+void 
+IMKPinching::Print(OPS_Stream &s, int flag)
 {
-    int res = 0;
-
-    static Vector data(137);
-    data(0) = this->getTag();
-// 25 Fixed Input Material Parameters 1-25
-    data(1) = Ke;
-    data(2) = posUp_0;
-    data(3) = posUpc_0;
-    data(4) = posUu_0;
-    data(5) = posFy_0;
-    data(6) = posFcapFy_0;
-    data(7) = posFresFy_0;
-    data(8) = negUp_0;
-    data(9) = negUpc_0;
-    data(10) = negUu_0;
-    data(11) = negFy_0;
-    data(12) = negFcapFy_0;
-    data(13) = negFresFy_0;
-    data(14) = LAMBDA_S;
-    data(15) = LAMBDA_C;
-    data(16) = LAMBDA_A;
-    data(17) = LAMBDA_K;
-    data(18) = c_S;
-    data(19) = c_C;
-    data(20) = c_A;
-    data(21) = c_K;
-    data(22) = D_pos;
-    data(23) = D_neg;
-    data(24) = kappaF;
-    data(25) = kappaD;
-// 14 Initial Values 31-44
-    data(31) = posUy_0;
-    data(32) = posUcap_0;
-    data(33) = posFcap_0;
-    data(34) = posKp_0;
-    data(35) = posKpc_0;
-    data(36) = negUy_0;
-    data(37) = negUcap_0;
-    data(38) = negFcap_0;
-    data(39) = negKp_0;
-    data(40) = negKpc_0;
-    data(41) = engRefS;
-    data(42) = engRefC;
-    data(43) = engRefA;
-    data(44) = engRefK;
-// 12 Positive U and F 51-62
-/*    
-    data(51) = posUy;
-    data(52) = posFy;
-    data(53) = posUcap;
-    data(54) = posFcap;
-    data(55) = posUlocal;
-    data(56) = posFlocal;
-    data(57) = posUglobal;
-    data(58) = posFglobal;
-    data(59) = posUres;
-    data(60) = posFres;
-    data(51) = posKp;
-    data(62) = posKpc;
-// 3 State Variables 63-65
-    data(64) = Ui;
-    data(65) = Fi;
-// 2 Stiffness 66 67
-    data(66) = Kreload;
-    data(67) = Kunload;
-// 2 Energy 68 69
-    data(68) = engAcml;
-    data(69) = engDspt;
-// 12 Negative U and F 71-82
-    data(71) = negUy;
-    data(72) = negFy;
-    data(73) = negUcap;
-    data(74) = negFcap;
-    data(75) = negUlocal;
-    data(76) = negFlocal;
-    data(77) = negUglobal;
-    data(78) = negFglobal;
-    data(79) = negUres;
-    data(80) = negFres;
-    data(81) = negKp;
-    data(82) = negKpc;
-// 2 Pinching 83 84
-    data(83) = Fpinch;
-    data(84) = Upinch;
-// 2 Flag 85 86
-    data(85) = Failure_Flag;
-    data(86) = Branch;
-*/
-// 12 Positive U and F 101-112
-    data(101) = cPosUy;
-    data(102) = cPosFy;
-    data(103) = cPosUcap;
-    data(104) = cPosFcap;
-    data(105) = cPosUlocal;
-    data(106) = cPosFlocal;
-    data(107) = cPosUglobal;
-    data(108) = cPosFglobal;
-    data(109) = cPosUres;
-    data(110) = cPosFres;
-    data(111) = cPosKp;
-    data(112) = cPosKpc;
-// 3 State Variables 113-115
-    data(114) = cUi;
-    data(115) = cFi;
-// 2 Stiffness 116 117
-    data(116) = cKreload;
-    data(117) = cKunload;
-// 2 Energy 118 119
-    data(118) = cEngAcml;
-    data(119) = cEngDspt;
-// 12 Negative U and F 121-132
-    data(121) = cNegUy;
-    data(122) = cNegFy;
-    data(123) = cNegUcap;
-    data(124) = cNegFcap;
-    data(125) = cNegUlocal;
-    data(126) = cNegFlocal;
-    data(127) = cNegUglobal;
-    data(128) = cNegFglobal;
-    data(129) = cNegUres;
-    data(130) = cNegFres;
-    data(131) = cNegKp;
-    data(132) = cNegKpc;
-// 2 Pinching 133 134
-    data(133) = cFpinch;
-    data(134) = cUpinch;
-// 2 Flag 135 136
-    data(135) = cFailure_Flag;
-    data(136) = cBranch;
-    res = theChannel.sendVector(this->getDbTag(), cTag, data);
-    if (res < 0)
-        opserr << "IMKPinching::sendSelf() - failed to send data\n";
-    return res;
-}
-
-int IMKPinching::recvSelf(int cTag, Channel &theChannel, FEM_ObjectBroker &theBroker)
-{
-    int res = 0;
-    static Vector data(137);
-    res = theChannel.recvVector(this->getDbTag(), cTag, data);
-
-    if (res < 0) {
-        opserr << "IMKPinching::recvSelf() - failed to receive data\n";
-        this->setTag(0);
+    if (flag == OPS_PRINT_PRINTMODEL_JSON) {
+        this->UniaxialMaterial::Print(s, flag);
     }
-    else {
-        this->setTag((int)data(0));
-    // 25 Fixed Input Material Parameters
-        Ke = data(1);
-        posUp_0 = data(2);
-        posUpc_0 = data(3);
-        posUu_0 = data(4);
-        posFy_0 = data(5);
-        posFcapFy_0 = data(6);
-        posFresFy_0 = data(7);
-        negUp_0 = data(8);
-        negUpc_0 = data(9);
-        negUu_0 = data(10);
-        negFy_0 = data(11);
-        negFcapFy_0 = data(12);
-        negFresFy_0 = data(13);
-        LAMBDA_S = data(14);
-        LAMBDA_C = data(15);
-        LAMBDA_A = data(16);
-        LAMBDA_K = data(17);
-        c_S = data(18);
-        c_C = data(19);
-        c_A = data(20);
-        c_K = data(21);
-        D_pos = data(22);
-        D_neg = data(23);
-        kappaF = data(24);
-        kappaD = data(25);
-    // 14 Initial Values
-        posUy_0 = data(31);
-        posUcap_0 = data(32);
-        posFcap_0 = data(33);
-        posKp_0 = data(34);
-        posKpc_0 = data(35);
-        negUy_0 = data(36);
-        negUcap_0 = data(37);
-        negFcap_0 = data(38);
-        negKp_0 = data(39);
-        negKpc_0 = data(40);
-        engRefS = data(41);
-        engRefC = data(42);
-        engRefA = data(43);
-        engRefK = data(44);
-    // 12 Positive U and F
-	/*
-        posUy = data(51);
-        posFy = data(52);
-        posUcap = data(53);
-        posFcap = data(54);
-        posUlocal = data(55);
-        posFlocal = data(56);
-        posUglobal = data(57);
-        posFglobal = data(58);
-        posUres = data(59);
-        posFres = data(60);
-        posKp = data(61);
-        posKpc = data(62);
-    // 3 State Variables
-        Ui = data(64);
-        Fi = data(65);
-    // 2 Stiffness
-        Kreload = data(66);
-        Kunload = data(67);
-    // 2 Energy
-        engAcml = data(68);
-        engDspt = data(69);
-    // 12 Negative U and F
-        negUy = data(71);
-        negFy = data(72);
-        negUcap = data(73);
-        negFcap = data(74);
-        negUlocal = data(75);
-        negFlocal = data(76);
-        negUglobal = data(77);
-        negFglobal = data(78);
-        negUres = data(79);
-        negFres = data(80);
-        negKp = data(81);
-        negKpc = data(82);
-    // 2 Pinching
-        Fpinch = data(83);
-        Upinch = data(84);
-    // 2 Flag
-        Failure_Flag = data(85);
-        Branch = data(86);
-	*/
-    // 12 Positive U and F
-        cPosUy = data(101);
-        cPosFy = data(102);
-        cPosUcap = data(103);
-        cPosFcap = data(104);
-        cPosUlocal = data(105);
-        cPosFlocal = data(106);
-        cPosUglobal = data(107);
-        cPosFglobal = data(108);
-        cPosUres = data(109);
-        cPosFres = data(110);
-        cPosKp = data(111);
-        cPosKpc = data(112);
-    // 3 State Variables
-        cUi = data(114);
-        cFi = data(115);
-    // 2 Stiffness
-        cKreload = data(116);
-        cKunload = data(117);
-    // 2 Energy
-        cEngAcml = data(118);
-        cEngDspt = data(119);
-    // 12 Negative U and F
-        cNegUy = data(121);
-        cNegFy = data(122);
-        cNegUcap = data(123);
-        cNegFcap = data(124);
-        cNegUlocal = data(125);
-        cNegFlocal = data(126);
-        cNegUglobal = data(127);
-        cNegFglobal = data(128);
-        cNegUres = data(129);
-        cNegFres = data(130);
-        cNegKp = data(131);
-        cNegKpc = data(132);
-    // 2 Pinching
-        cFpinch = data(133);
-        cUpinch = data(134);
-    // 2 Flag
-        cFailure_Flag = data(135);
-        cBranch = data(136);
-
-	this->revertToLastCommit();
-    }
-
-    return res;
-}
-
-void IMKPinching::Print(OPS_Stream &s, int flag)
-{
-    cout << "IMKPinching tag: " << this->getTag() << endln;
+    else
+        s << "IMKPinching tag: " << this->getTag() << "\n";
 }

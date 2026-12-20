@@ -17,10 +17,7 @@
 **   Filip C. Filippou (filippou@ce.berkeley.edu)                     **
 **                                                                    **
 ** ****************************************************************** */
-                                                                        
-#ifndef MultiLinear_h
-#define MultiLinear_h
-
+//
 // Written: fmk 
 // Created: 05/12
 // Revision: A
@@ -30,7 +27,7 @@
 // of an elastic perfectly plastic uniaxial material, 
 //
 // What: "@(#) MultiLinear.h, revA"
-
+#pragma once
 #include <UniaxialMaterial.h>
 #include <Matrix.h>
 
@@ -41,14 +38,14 @@ class MultiLinear : public UniaxialMaterial
     MultiLinear();
     virtual ~MultiLinear();
 
-    const char *getClassType(void) const {return "MultiLinear";};
+    const char *getClassType() const {return "MultiLinear";}
 
     int setTrialStrain(double strain, double strainRate = 0.0);
     double getStrain(void);
     double getStress(void);
     double getTangent(void);
 
-    double getInitialTangent() {return data(0,4);};
+    double getInitialTangent() {return data(0,4);}
 
     int commitState();
     int revertToLastCommit();
@@ -59,7 +56,7 @@ class MultiLinear : public UniaxialMaterial
     int sendSelf(int commitTag, Channel &theChannel);
     int recvSelf(int commitTag, Channel &theChannel, FEM_ObjectBroker &theBroker);
 
-    void Print(OPS_Stream &s, int flag =0);
+    void Print(OPS_Stream &s, int flag);
 
     int setParameter(const char **argv, int argc, Parameter &param);
     int updateParameter(int parameterID, Information &info);
@@ -76,5 +73,3 @@ class MultiLinear : public UniaxialMaterial
     double cStress;     // last ced stress
     double cTangent;    // last cted  tangent
 };
-
-#endif

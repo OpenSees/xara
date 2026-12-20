@@ -42,13 +42,13 @@ class trilinwpd : public UniaxialMaterial
   trilinwpd();
   ~trilinwpd();
 
-  const char *getClassType(void) const {return "trilinwpd";};
+  const char *getClassType(void) const {return "trilinwpd";}
   
-  int setTrialStrain(double strain, double strainRate =0.0 );
+  int setTrialStrain(double strain, double strainRate =0.0);
   double getStrain(void);
   double getStress(void);
   double getTangent(void);
-  double getInitialTangent(void) {return E1p;};
+  double getInitialTangent(void) {return E1p;}
   
   int commitState(void);
   int revertToLastCommit(void);
