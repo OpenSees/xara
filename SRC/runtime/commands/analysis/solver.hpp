@@ -80,7 +80,6 @@ typedef LinearSOE*(G3_SysOfEqnSpecifier)(G3_Runtime*, int, G3_Char**);
 G3_SysOfEqnSpecifier specify_SparseSPD;
 G3_SysOfEqnSpecifier specifySparseGen;
 LinearSOE* TclDispatch_newMumpsLinearSOE(ClientData, Tcl_Interp*, ArgSize, const char** const);
-LinearSOE* TclDispatch_newMumps02LinearSOE(ClientData, Tcl_Interp*, ArgSize, const char** const);
 LinearSOE* TclDispatch_newUmfpackLinearSOE(ClientData, Tcl_Interp*, ArgSize, const char** const);
 LinearSOE* TclDispatch_newItpackLinearSOE(ClientData, Tcl_Interp*, ArgSize, const char** const);
 

@@ -1,7 +1,7 @@
 //===----------------------------------------------------------------------===//
 //
 //                                   xara
-//                              https://xara.so
+//                             https://xara.dev
 //
 //===----------------------------------------------------------------------===//
 //
@@ -48,6 +48,7 @@
 #include <element/community/UWelements/SSPbrick.h>
 
 using namespace Xara;
+using namespace OpenSees;
 
 class SolidElement {
 public:
@@ -125,12 +126,11 @@ CreateSolidElement(ClientData clientData,
 {
 
   ModelRegistry* builder = (ModelRegistry*)clientData;
-  Domain* theTclDomain = builder->getDomain();
+  Domain* domain = builder->getDomain();
 
   enum class Position : int {
     Material,
-    EndRequired,
-      B1, B2, B3,
+    B1, B2, B3,
     End
   };
   ArgumentTracker<Position> tracker;
@@ -147,41 +147,15 @@ CreateSolidElement(ClientData clientData,
   // Parse nodes
   std::array<int, nen> node_tags{};
   ArgSize argi = 3;
-  {
-    ArgSize list_argc;
-    TCL_Char **list_argv;
-    if (Tcl_SplitList(interp, argv[argi], &list_argc, &list_argv) == TCL_OK && list_argc == nen) {
-      for (int i = 0; i < list_argc; ++i) {
-        int node;
-        if (Tcl_GetInt(interp, list_argv[i], &node) != TCL_OK) {
-          opserr << OpenSees::PromptValueError 
-                 << "invalid node " << list_argv[i]
-                 << "\n";
-          return TCL_ERROR;
-        }
-        node_tags[i] = node;
-      }
-      Tcl_Free((char *)list_argv);
-      argi += 1;
-    }
-    else {
-      if (argi + nen > argc) {
-        opserr << OpenSees::PromptValueError 
-               << "expected " << nen << " nodes for element type " << argv[1] 
-               << "\n";
-        return TCL_ERROR;
-      }
-      for (int i=0; i<nen; i++) {
-        int node;
-        if (Tcl_GetInt(interp, argv[argi++], &node) != TCL_OK) {
-          opserr << OpenSees::PromptValueError 
-                 << "invalid node tag " << argv[argi-1] 
-                 << "\n";
-          return TCL_ERROR;
-        }
-        node_tags[i] = node;
-      }
-    }
+  int nrn = nen;
+  if (ReadNodeList<nen>(interp,argc,argv, node_tags,nrn,argi) != TCL_OK)
+    return TCL_ERROR;
+
+  if (nrn != nen) {
+    opserr << OpenSees::PromptValueError 
+           << "expected " << nen << " nodes for element type " << argv[1] 
+           << OpenSees::SignalMessageEnd;
+    return TCL_ERROR;
   }
 
   //
@@ -242,8 +216,6 @@ CreateSolidElement(ClientData clientData,
   // Positional arguments
   //
   for (int i: positional) {
-    if (tracker.current() == Position::EndRequired)
-      continue;
     switch (tracker.current()) {
       case Position::Material:
         if (Tcl_GetInt(interp, argv[i], &matID) != TCL_OK) {
@@ -283,6 +255,12 @@ CreateSolidElement(ClientData clientData,
   //
   // Finalize/validate arguments
   //
+  if (!tracker.received(Position::Material)) {
+    opserr << OpenSees::PromptValueError << "expected material tag for element "
+           << tag << OpenSees::SignalMessageEnd;
+    return TCL_ERROR;
+  }
+
   NDMaterial *theMaterial = builder->getTypedObject<NDMaterial>(matID);
   if (theMaterial == nullptr)
     return TCL_ERROR;
@@ -290,7 +268,10 @@ CreateSolidElement(ClientData clientData,
   double b1 = body_force[0],
          b2 = body_force[1],
          b3 = body_force[2];
+
+  //
   // now create the element and add it to the Domain
+  //
   Element *theBrick = nullptr;
   if constexpr (nen == 8) {
     switch (solid_element.type()) {
@@ -339,7 +320,7 @@ CreateSolidElement(ClientData clientData,
   }
 
 
-  if (theTclDomain->addElement(theBrick) == false) {
+  if (domain->addElement(theBrick) == false) {
     opserr << "WARNING could not add element to the domain\n";
     delete theBrick;
     return TCL_ERROR;
@@ -438,7 +419,7 @@ XaraElemCmd_H8UP(ClientData clientData, Tcl_Interp *interp, ArgSize argc,
                            TCL_Char ** const argv)
 {
   ModelRegistry *builder = (ModelRegistry*)clientData;
-  Domain* theTclDomain = builder->getDomain();
+  Domain* domain = builder->getDomain();
 
   if (builder == 0 || clientData == 0) {
     opserr << "WARNING builder has been destroyed\n";
@@ -542,7 +523,7 @@ XaraElemCmd_H8UP(ClientData clientData, Tcl_Interp *interp, ArgSize argc,
       *theMaterial, bk, r, perm1, perm2, perm3, b1, b2, b3);
 
 
-  if (theTclDomain->addElement(theBrickUP) == false) {
+  if (domain->addElement(theBrickUP) == false) {
     opserr << "WARNING could not add element to the domain\n";
     delete theBrickUP;
     return TCL_ERROR;
@@ -557,7 +538,7 @@ TclBasicBuilder_addTwentyEightNodeBrickUP(ClientData clientData, Tcl_Interp *int
 
 {
   ModelRegistry *builder = (ModelRegistry*)clientData;
-  Domain* theTclDomain = builder->getDomain();
+  Domain* domain = builder->getDomain();
 
 
   if (builder->getNDM() != 3) {
@@ -661,7 +642,7 @@ TclBasicBuilder_addTwentyEightNodeBrickUP(ClientData clientData, Tcl_Interp *int
           Nod[15], Nod[16], Nod[17], Nod[18], Nod[19], *theMaterial, bk, r,
           perm1, perm2, perm3, b1, b2, b3);
 
-  if (theTclDomain->addElement(theTwentyEightNodeBrickUP) == false) {
+  if (domain->addElement(theTwentyEightNodeBrickUP) == false) {
     opserr << "WARNING could not add element to the domain\n";
     delete theTwentyEightNodeBrickUP;
     return TCL_ERROR;
@@ -682,7 +663,7 @@ TclBasicBuilder_addBBarBrickUP(ClientData clientData, Tcl_Interp *interp, ArgSiz
                                TCL_Char ** const argv)
 {
   ModelRegistry *builder = (ModelRegistry*)clientData;
-  Domain* theTclDomain = builder->getDomain();
+  Domain* domain = builder->getDomain();
 
 
   if (builder == nullptr || clientData == nullptr) {
@@ -784,7 +765,7 @@ TclBasicBuilder_addBBarBrickUP(ClientData clientData, Tcl_Interp *interp, ArgSiz
       Nod[7], *theMaterial, bk, r, perm1, perm2, perm3, b1, b2, b3);
 
 
-  if (theTclDomain->addElement(theBBarBrickUP) == false) {
+  if (domain->addElement(theBBarBrickUP) == false) {
     opserr << "WARNING could not add element to the domain\n";
     delete theBBarBrickUP;
     return TCL_ERROR;
