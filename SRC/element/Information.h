@@ -19,16 +19,12 @@
 ** ****************************************************************** */
 //
 // Description: This file contains the class definition for Information.
-// Information is a class in which all data members are public, i.e. basically
-// a struct.
 //
 // Written: fmk 
 // Created: 10/99
 // Revision: A
 //
-#ifndef Information_h
-#define Information_h
-
+#pragma once
 #include <OPS_Globals.h>
 #include <fstream>
 #include <Vector.h>
@@ -60,8 +56,8 @@ class Information
     
     ~Information();
     
-    int setInt(int newInt);
-    int setDouble(double newDouble);
+    int setInt(int value);
+    int setDouble(double value);
     int setID(const ID &newID);
     int setVector(const Vector &);
     int setVector(int i, double value);
@@ -92,6 +88,3 @@ class Information
     double small_vector[small_vector_size];
     const char* message = "";
 };
-
-#endif
-

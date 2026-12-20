@@ -65,7 +65,8 @@ Information::Information(const Vector &val)
   // theVector = new Vector(val);
   if (val.Size() <= small_vector_size) {
     theVector.setData(small_vector, val.Size());
-  } else {
+  }
+  else {
     theVector.resize(val.Size());
   }
   theVector = val;
@@ -104,20 +105,19 @@ Information::~Information()
   
   if (theMatrix != 0)
     delete theMatrix;
-  
 }
 
 int 
-Information::setInt(int newInt)
+Information::setInt(int value)
 {
-  theInt = newInt;
+  theInt = value;
   return 0;
 }
 
 int 
-Information::setDouble(double newDouble)
+Information::setDouble(double value)
 {
-  theDouble = newDouble;
+  theDouble = value;
   return 0;
 }
 
@@ -126,7 +126,8 @@ Information::setID(const ID &newID)
 {
   if (theID != nullptr) {
     *theID = newID;
-  } else {
+  }
+  else {
     theID = new ID(newID);
   }
   return 0;
@@ -202,7 +203,7 @@ Information::setString(const char *newString)
 {
   int newLength = int(strlen(newString));
 
-  if (theString != 0) {
+  if (theString != nullptr) {
     int oldLength = int(strlen(theString));
     if (oldLength >= newLength) 
       strcpy(theString, newString);
@@ -211,9 +212,10 @@ Information::setString(const char *newString)
       theString = new char[newLength+1];
       strcpy(theString, newString);      
     }
-  } else {
-      theString = new char[newLength+1];
-      strcpy(theString, newString);      
+  }
+  else {
+    theString = new char[newLength+1];
+    strcpy(theString, newString);      
   }
 
   return 0;
@@ -226,7 +228,7 @@ Information::Print(OPS_Stream &s, int flag)
     s << theInt << " ";
   else if (theType == DoubleType)
     s << theDouble << " ";
-  else if (theType == IdType && theID != 0)
+  else if (theType == IdType && theID != nullptr)
     for (int i=0; i<theID->Size(); i++)
       s << (*theID)(i) << " ";
   else if (theType == VectorType && theVector != 0)
@@ -253,13 +255,13 @@ Information::Print(std::ofstream &s, int flag)
   else if (theType == IdType && theID != 0)
     for (int i=0; i<theID->Size(); i++)
       s << (*theID)(i) << " ";
-  else if (theType == VectorType && theVector != 0)
+  else if (theType == VectorType && theVector.Size() != 0)
     for (int i=0; i<theVector.Size(); i++)
       s << (theVector)(i) << " ";
-  else if (theType == MatrixType && theMatrix != 0) {
+  else if (theType == MatrixType && theMatrix != nullptr) {
     for (int i=0; i<theMatrix->noRows(); i++) {
       for (int j=0; j<theMatrix->noCols(); j++)
-	s <<  (*theMatrix)(i,j) << " ";
+        s <<  (*theMatrix)(i,j) << " ";
       s << "\n";
     }
   }

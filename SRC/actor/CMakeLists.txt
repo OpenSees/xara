@@ -10,11 +10,6 @@
 target_include_directories(OPS_Actor PUBLIC objectBroker ${OPS_Includes})
 target_link_libraries(OPS_Actor PRIVATE OPS_Logging)
 
-find_package(MPI)
-if (NOT MPI_FOUND)
-  # 
-endif()
-
 add_subdirectory(address)
 add_subdirectory(channel)
 add_subdirectory(machineBroker)
