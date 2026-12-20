@@ -48,7 +48,7 @@ public:
     // destructor
     ~VelPressureDep();
     
-    const char *getClassType() const {return "VelPressureDep";};
+    const char *getClassType() const {return "VelPressureDep";}
     
     // public methods to set and obtain response
     int setTrial(double normalForce, double velocity = 0.0);
@@ -63,11 +63,10 @@ public:
     
     FrictionModel *getCopy();
     
-    int sendSelf(int commitTag, Channel &theChannel);
-    int recvSelf(int commitTag, Channel &theChannel, 
-        FEM_ObjectBroker &theBroker);
+    int sendSelf(int commitTag, Channel &);
+    int recvSelf(int commitTag, Channel &, FEM_ObjectBroker &theBroker);
     
-    void Print(OPS_Stream &s, int flag = 0);
+    void Print(OPS_Stream &s, int flag);
 
 private:
     double muSlow;     // coefficient of friction at low velocity

@@ -58,9 +58,7 @@ public:
     
     // destructor
     ~FPBearingPTV();
-    
-    // method to get class type
-    const char *getClassType() const {return "FPBearingPTV";};
+    const char *getClassType() const {return "FPBearingPTV";}
     
     // public methods to obtain information about dof & connectivity
     int getNumExternalNodes() const;
@@ -87,12 +85,8 @@ public:
     
     const Vector &getResistingForce();
     const Vector &getResistingForceIncInertia();
-    
-    // public methods for element output
-    int sendSelf(int commitTag, Channel &theChannel);
-    int recvSelf(int commitTag, Channel &theChannel, FEM_ObjectBroker &theBroker);
 
-    void Print(OPS_Stream &s, int flag = 0);
+    void Print(OPS_Stream &s, int flag);
     
     Response *setResponse(const char **argv, int argc, OPS_Stream &s);
     int getResponse(int responseID, Information &eleInformation);

@@ -18,16 +18,11 @@
 **                                                                    **
 ** ****************************************************************** */
 
-// $Revision$
-// $Date$
-// $URL$
-
-#ifndef TripleFrictionPendulum_h
-#define TripleFrictionPendulum_h
 
 // Header file for TripleFrictionPendulum element
 // Written by Nhan Dao, nhan.unr@gmail.com
 
+#pragma once
 #include <Element.h>
 #include <Matrix.h>
 #include <Vector.h>
@@ -58,12 +53,10 @@ public:
         double tol);
     
     TripleFrictionPendulum();
-    
-    // destructor
+
     ~TripleFrictionPendulum();
-    
-    // method to get class type
-    const char *getClassType() const {return "TripleFrictionPendulum";};
+
+    const char *getClassType() const final {return "TripleFrictionPendulum";}
     
     // public methods to obtain information about dof & connectivity
     int getNumExternalNodes() const;
@@ -87,7 +80,7 @@ public:
     
     const Vector &getResistingForce();
 
-    void Print(OPS_Stream &s, int flag = 0);
+    void Print(OPS_Stream &s, int flag);
     
     Response *setResponse(const char **argv, int argc, OPS_Stream &s);
     int getResponse(int responseID, Information &eleInformation);
@@ -186,5 +179,3 @@ private:
     static Matrix eleM;      // class wide matrix for returning mass
     static Vector eleR;      // class wide vector for returning residual
 };
-
-#endif

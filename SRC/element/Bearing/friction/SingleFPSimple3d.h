@@ -51,12 +51,10 @@ public:
         int maxIter = 25, double tol = 1E-12,
         double kFactUplift = 1E-12);
     SingleFPSimple3d();
-    
-    // destructor
+
     ~SingleFPSimple3d();
-    
-    // method to get class type
-    const char *getClassType() const {return "SingleFPSimple3d";};
+
+    const char *getClassType() const {return "SingleFPSimple3d";}
     
     // public methods to obtain information about dof & connectivity
     int getNumExternalNodes() const;

@@ -17,22 +17,15 @@
 **   Filip C. Filippou (filippou@ce.berkeley.edu)                     **
 **                                                                    **
 ** ****************************************************************** */
-
-// $Revision$
-// $Date$
-// $URL$
-
+//
 // TripleFrictionPendulum element
 // Written by Nhan Dao, nhan.unr@gmail.com
 
 #include "TripleFrictionPendulum.h"
-#include <elementAPI.h>
 #include <OPS_Globals.h>
 
 #include <Domain.h>
 #include <Node.h>
-#include <Channel.h>
-#include <FEM_ObjectBroker.h>
 #include <Information.h>
 #include <ElementResponse.h>
 #include <FrictionModel.h>
@@ -54,6 +47,7 @@ Vector TripleFrictionPendulum::eleR(12);
 static int numTripleFrictionPendulum = 0;
 
 
+#include <elementAPI.h>
 void * OPS_ADD_RUNTIME_VPV(OPS_TripleFrictionPendulum)
 {
     if (numTripleFrictionPendulum == 0) {
@@ -105,11 +99,6 @@ void * OPS_ADD_RUNTIME_VPV(OPS_TripleFrictionPendulum)
     
     // create the element and add it to the Domain
     Element *theTripleFrictionPendulum = new TripleFrictionPendulum(eleTag, iData[1], iData[2], theFrnMdls, theMaterials, dData[0], dData[1], dData[2], dData[3], dData[4], dData[5], dData[6], dData[7], dData[8], dData[9], dData[10]);
-    
-    if (theTripleFrictionPendulum == 0) {
-        opserr << "WARNING ran out of memory creating element with tag " << eleTag << endln;
-        return 0;
-    }
     
     return theTripleFrictionPendulum;
 }
@@ -256,26 +245,29 @@ int TripleFrictionPendulum::getNumExternalNodes() const
 }
 
 
-const ID& TripleFrictionPendulum::getExternalNodes() 
+const ID& 
+TripleFrictionPendulum::getExternalNodes() 
 {
     return externalNodes;
 }
 
 
-Node** TripleFrictionPendulum::getNodePtrs() 
+Node** 
+TripleFrictionPendulum::getNodePtrs() 
 {
     return theNodes;
 }
 
 
-int TripleFrictionPendulum::getNumDOF()
+int 
+TripleFrictionPendulum::getNumDOF()
 {
     return 12;
 }
 
 
-// method: setDomain()
-//    to set a link to the enclosing Domain, ensure nodes exist in Domain
+
+//    set a link to the enclosing Domain, ensure nodes exist in Domain
 //    and set pointers to these nodes, also determines the length and 
 //    transformation Matrix.
 void TripleFrictionPendulum::setDomain(Domain *theDomain)
@@ -321,7 +313,8 @@ void TripleFrictionPendulum::setDomain(Domain *theDomain)
 }
 
 
-int TripleFrictionPendulum::commitState()
+int 
+TripleFrictionPendulum::commitState()
 {
     int errCode = 0;
     
@@ -350,7 +343,8 @@ int TripleFrictionPendulum::commitState()
 }
 
 
-int TripleFrictionPendulum::revertToLastCommit()
+int 
+TripleFrictionPendulum::revertToLastCommit()
 {
     int errCode = 0;
     
@@ -366,7 +360,8 @@ int TripleFrictionPendulum::revertToLastCommit()
 }
 
 
-int TripleFrictionPendulum::revertToStart()
+int 
+TripleFrictionPendulum::revertToStart()
 {
     int errCode = 0;
     Vector tmp1(2), tmp2(2), tmp3(2);
@@ -433,7 +428,8 @@ int TripleFrictionPendulum::revertToStart()
 }
 
 
-int TripleFrictionPendulum::update()
+int 
+TripleFrictionPendulum::update()
 {
     // get current time
     // Domain *theDomain = this->getDomain();
@@ -581,7 +577,8 @@ int TripleFrictionPendulum::update()
 }
 
 
-const Matrix& TripleFrictionPendulum::getTangentStiff()
+const Matrix& 
+TripleFrictionPendulum::getTangentStiff()
 {
     Matrix a(2,12);
     Matrix aT(12,2);
@@ -608,7 +605,8 @@ const Matrix& TripleFrictionPendulum::getTangentStiff()
 }
 
 
-const Matrix& TripleFrictionPendulum::getInitialStiff()
+const Matrix& 
+TripleFrictionPendulum::getInitialStiff()
 {
     Matrix a(2,12);
     Matrix aT(12,2);
@@ -638,7 +636,8 @@ const Matrix& TripleFrictionPendulum::getInitialStiff()
 }
 
 
-const Matrix& TripleFrictionPendulum::getDamp()
+const Matrix& 
+TripleFrictionPendulum::getDamp()
 {
     // zero the matrix
     eleD.Zero();
@@ -657,7 +656,8 @@ const Matrix& TripleFrictionPendulum::getDamp()
 }
 
 
-const Matrix& TripleFrictionPendulum::getMass()
+const Matrix& 
+TripleFrictionPendulum::getMass()
 {
     eleM.Zero();
     
@@ -665,7 +665,8 @@ const Matrix& TripleFrictionPendulum::getMass()
 }
 
 
-const Vector& TripleFrictionPendulum::getResistingForce()
+const Vector& 
+TripleFrictionPendulum::getResistingForce()
 {
     Matrix aT(12,2);
     aT.Zero();
@@ -687,7 +688,8 @@ const Vector& TripleFrictionPendulum::getResistingForce()
 }
 
 
-Element* TripleFrictionPendulum::getCopy()
+Element* 
+TripleFrictionPendulum::getCopy()
 {
     TripleFrictionPendulum *theCopy = new TripleFrictionPendulum(this->getTag(),
         externalNodes(0), externalNodes(1), theFrnMdls, theMaterials, L1, L2, L3,
@@ -716,7 +718,8 @@ Element* TripleFrictionPendulum::getCopy()
 
 
 
-void TripleFrictionPendulum::Print(OPS_Stream &s, int flag)
+void 
+TripleFrictionPendulum::Print(OPS_Stream &s, int flag)
 {
     if (flag == OPS_PRINT_CURRENTSTATE) {
         // print everything

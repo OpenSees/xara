@@ -46,11 +46,10 @@ public:
     VelNormalFrcDep(int tag,
         double aSlow, double nSlow, double aFast, double nFast,
         double alpha0, double alpha1, double alpha2, double maxMuFact);
-    
-    // destructor
+
     ~VelNormalFrcDep();
-    
-    const char *getClassType() const {return "VelNormalFrcDep";};
+
+    const char *getClassType() const {return "VelNormalFrcDep";}
     
     // public methods to set and obtain response
     int setTrial(double normalForce, double velocity = 0.0);

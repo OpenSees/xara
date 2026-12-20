@@ -34,8 +34,6 @@
 #include <MovableObject.h>
 #include <Domain.h>
 #include <Node.h>
-#include <Channel.h>
-#include <FEM_ObjectBroker.h>
 #include <Information.h>
 #include <ElementResponse.h>
 #include <UniaxialMaterial.h>
@@ -429,19 +427,22 @@ FPBearingPTV::~FPBearingPTV()
 }
 
 
-int FPBearingPTV::getNumExternalNodes() const
+int 
+FPBearingPTV::getNumExternalNodes() const
 {
     return 2;	
 }
 
 
-const ID& FPBearingPTV::getExternalNodes() 
+const ID& 
+FPBearingPTV::getExternalNodes() 
 {
     return connectedExternalNodes;
 }
 
 
-Node** FPBearingPTV::getNodePtrs() 
+Node** 
+FPBearingPTV::getNodePtrs() 
 {
     return theNodes;		
 }
@@ -454,7 +455,8 @@ int FPBearingPTV::getNumDOF()
 }
 
 
-void FPBearingPTV::setDomain(Domain *theDomain)
+void 
+FPBearingPTV::setDomain(Domain *theDomain)
 {
     // check Domain is not null - invoked when object removed from a domain
     if (!theDomain)  {
@@ -510,7 +512,8 @@ void FPBearingPTV::setDomain(Domain *theDomain)
 
 
 
-int FPBearingPTV::commitState()
+int 
+FPBearingPTV::commitState()
 {	
     int errCode = 0;
     
@@ -530,7 +533,8 @@ int FPBearingPTV::commitState()
 }
 
 
-int FPBearingPTV::revertToLastCommit()
+int 
+FPBearingPTV::revertToLastCommit()
 {
     int errCode = 0;    
     
@@ -1112,158 +1116,6 @@ const Vector& FPBearingPTV::getResistingForceIncInertia()
 }
 
 
-int FPBearingPTV::sendSelf(int commitTag, Channel &sChannel)
-{
-    // send element parameters
-    static Vector data(20);
-    data(0) = this->getTag();
-	data(1)=muRef;
-	data(2)=kpFactor;
-	data(3)=refPressure;
-	data(4)=kTFactor;
-	data(5)=diffuse;
-	data(6)=conduct;
-	data(7)=kvFactor;
-	data(8)=rateParam;
-	data(9)=Reffective;
-	data(10)=rContact;
-	data(11)=k0;
-	data(12)=x.Size();
-	data(13)=y.Size();
-	data(14)=shearDistI;
-	data(15)=addRayleigh;
-	data(16)=mass;
-	data(17)=maxIter;
-	data(18)=tol;
-	data(19)=unit;    
-    sChannel.sendVector(0, commitTag, data);
-    
-    // send the two end nodes
-    sChannel.sendID(0, commitTag, connectedExternalNodes);    
-    
-    // send the material class tags
-    ID matClassTags(4);    
-	matClassTags(0) = theMaterials[0]->getClassTag();
-	matClassTags(1) = theMaterials[1]->getClassTag();
-	matClassTags(2) = theMaterials[2]->getClassTag();
-	matClassTags(3) = theMaterials[3]->getClassTag();
-    sChannel.sendID(0, commitTag, matClassTags);
-    
-    // send the material models   
-	theMaterials[0]->sendSelf(commitTag, sChannel);
-	theMaterials[1]->sendSelf(commitTag, sChannel);
-	theMaterials[2]->sendSelf(commitTag, sChannel);
-	theMaterials[3]->sendSelf(commitTag, sChannel);	
-    
-    // send remaining data
-    if (x.Size() == 3)
-        sChannel.sendVector(0, commitTag, x);
-    if (y.Size() == 3)
-        sChannel.sendVector(0, commitTag, y);
-    
-    return 0;
-}
-
-
-int FPBearingPTV::recvSelf(int commitTag, Channel &rChannel,
-    FEM_ObjectBroker &theBroker)
-{
-    // delete material memory    
-	if (theMaterials[0] != 0)
-		delete theMaterials[0];
-	if (theMaterials[1] != 0)
-		delete theMaterials[1];
-	if (theMaterials[2] != 0)
-		delete theMaterials[2];
-	if (theMaterials[3] != 0)
-		delete theMaterials[3];	
-    
-    // receive element parameters
-    static Vector data(20);
-    rChannel.recvVector(0, commitTag, data);
-    this->setTag((int)data(0));
-    muRef=data(1);
-	kpFactor=data(2);
-	refPressure=data(3);
-	kTFactor=data(4);
-	diffuse=data(5);
-	conduct=data(6);
-	kvFactor=data(7);
-	rateParam=data(8);
-	Reffective=data(9);
-	rContact=data(10);
-	k0=data(11);	
-	shearDistI=data(14);
-	addRayleigh=data(15);
-	mass=data(16);
-	maxIter=data(17);
-	tol=data(18);
-	unit=data(19);  
-    
-    // receive the two end nodes
-    rChannel.recvID(0, commitTag, connectedExternalNodes);    
-    
-    // receive the material class tags
-    ID matClassTags(4);
-    rChannel.recvID(0, commitTag, matClassTags);
-    
-    // receive the material models
-	theMaterials[0] = theBroker.getNewUniaxialMaterial(matClassTags(0));
-        if (theMaterials[0] == 0) {
-            opserr << "FPBearingPTV::recvSelf() - "
-                << "failed to get blank uniaxial material.\n";
-            return -2;
-        }
-    theMaterials[0]->recvSelf(commitTag, rChannel, theBroker);
-
-	theMaterials[1] = theBroker.getNewUniaxialMaterial(matClassTags(1));
-        if (theMaterials[1] == 0) {
-            opserr << "FPBearingPTV::recvSelf() - "
-                << "failed to get blank uniaxial material.\n";
-            return -2;
-        }
-    theMaterials[1]->recvSelf(commitTag, rChannel, theBroker);
-
-	theMaterials[2] = theBroker.getNewUniaxialMaterial(matClassTags(2));
-        if (theMaterials[2] == 0) {
-            opserr << "FPBearingPTV::recvSelf() - "
-                << "failed to get blank uniaxial material.\n";
-            return -2;
-        }
-    theMaterials[2]->recvSelf(commitTag, rChannel, theBroker);
-
-	theMaterials[3] = theBroker.getNewUniaxialMaterial(matClassTags(3));
-        if (theMaterials[3] == 0) {
-            opserr << "FPBearingPTV::recvSelf() - "
-                << "failed to get blank uniaxial material.\n";
-            return -2;
-        }
-    theMaterials[3]->recvSelf(commitTag, rChannel, theBroker);	
-    
-    // receive remaining data
-    if ((int)data(12) == 3)  {
-        x.resize(3);
-        rChannel.recvVector(0, commitTag, x);
-    }
-    if ((int)data(13) == 3)  {
-        y.resize(3);
-        rChannel.recvVector(0, commitTag, y);
-    }
-    
-    // initialize initial stiffness matrix
-    kbInit.Zero();
-    kbInit(0,0) = theMaterials[0]->getInitialTangent();
-    kbInit(1,1) = k0;
-    kbInit(2,2) = k0;
-    kbInit(3,3) = theMaterials[1]->getInitialTangent();
-    kbInit(4,4) = theMaterials[2]->getInitialTangent();
-    kbInit(5,5) = theMaterials[3]->getInitialTangent();
-    
-    // initialize variables
-    this->revertToStart();
-    
-    return 0;
-}
 
 
 void FPBearingPTV::Print(OPS_Stream &s, int flag)
@@ -1309,7 +1161,8 @@ void FPBearingPTV::Print(OPS_Stream &s, int flag)
 }
 
 
-Response* FPBearingPTV::setResponse(const char **argv, int argc,
+Response* 
+FPBearingPTV::setResponse(const char **argv, int argc,
     OPS_Stream &output)
 {
     Response *theResponse = 0;    
@@ -1466,7 +1319,8 @@ Response* FPBearingPTV::setResponse(const char **argv, int argc,
 }
 
 
-int FPBearingPTV::getResponse(int responseID, Information &eleInfo)
+int 
+FPBearingPTV::getResponse(int responseID, Information &eleInfo)
 {
     double MpDelta1, MpDelta2, MpDelta3, MpDelta4, Vdelta1, Vdelta2;
     
