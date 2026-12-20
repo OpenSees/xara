@@ -28,9 +28,7 @@
 // Description: This file contains the class definition for 
 // DrainClough2Material.
 
-#ifndef DrainClough2Material_h
-#define DrainClough2Material_h
-
+#pragma once
 #include <DrainMaterial.h>
 
 class DrainClough2Material : public DrainMaterial
@@ -42,19 +40,13 @@ class DrainClough2Material : public DrainMaterial
 		       double cs, double ck, double ca, double cd,
 		       double capSlope, double capDispP, double capDispN, double res, double beto = 0.0);
   DrainClough2Material(int tag, const Vector &input, double beto = 0.0);
-  DrainClough2Material(void);
+  DrainClough2Material();
   virtual ~DrainClough2Material();
   
-  const char *getClassType(void) const {return "DrainClough2Material";};
+  const char *getClassType() const {return "DrainClough2Material";}
   
-  int revertToStart(void);
+  int revertToStart();
   
-  UniaxialMaterial *getCopy(void);
-  
-  private:
+  UniaxialMaterial *getCopy();
 
 };
-
-
-#endif
-
