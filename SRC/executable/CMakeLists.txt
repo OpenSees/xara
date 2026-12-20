@@ -33,7 +33,7 @@ target_link_libraries(XaraRT PUBLIC ${TCL_LIBRARY} XaraStaticRT)
 
 
 
-add_executable(XaraMP XaraMain.cpp)
+add_executable(XaraMP EXCLUDE_FROM_ALL XaraMain.cpp)
 set_target_properties(XaraMP PROPERTIES 
   OUTPUT_NAME "xaramp"
 )
