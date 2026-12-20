@@ -6,8 +6,7 @@
 //
 // Written: cmp 05/2024
 //
-#ifndef PrismFrame2d_h
-#define PrismFrame2d_h
+#pragma once
 
 #include <Element.h>
 #include <Matrix.h>
@@ -45,7 +44,6 @@ class PrismFrame2d : public Element
     const char *getClassType() const {
       return "PrismFrame2d";
     }
-    static constexpr const char* class_name = "PrismFrame2d";
 
     int getNumExternalNodes() const;
     const ID &getExternalNodes();
@@ -70,10 +68,7 @@ class PrismFrame2d : public Element
     const Vector &getResistingForce();
     const Vector &getResistingForceIncInertia();            
 
-    int sendSelf(int commitTag, Channel &theChannel);
-    int recvSelf(int commitTag, Channel &theChannel, FEM_ObjectBroker &theBroker);
-
-    void Print(OPS_Stream &s, int flag = 0);
+    void Print(OPS_Stream &s, int flag);
 
     Response *setResponse (const char **argv, int argc, OPS_Stream &s);
     int getResponse (int responseID, Information &info);
@@ -124,5 +119,3 @@ class PrismFrame2d : public Element
     static Matrix K;
     static Vector P;
 };
-
-#endif

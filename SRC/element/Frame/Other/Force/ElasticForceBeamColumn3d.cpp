@@ -812,7 +812,7 @@ ElasticForceBeamColumn3d::getInitialFlexibility(Matrix &fe)
 
 void
 ElasticForceBeamColumn3d::Print(OPS_Stream &s, int flag)
-  {
+{
   static Vector Se(NEBD);
   static Vector vp(NEBD);
   static Matrix fe(NEBD,NEBD);
@@ -820,17 +820,17 @@ ElasticForceBeamColumn3d::Print(OPS_Stream &s, int flag)
   Vector p0Vec(p0,NEBD);
   p0Vec.Zero();
 
-    // flags with negative values are used by GSA
-    if (flag == -1) { 
-      int eleTag = this->getTag();
-      s << "EL_BEAM\t" << eleTag << "\t";
-      s << sections[0]->getTag() << "\t" << sections[numSections-1]->getTag(); 
-      s  << "\t" << connectedExternalNodes(0) << "\t" << connectedExternalNodes(1);
-      s << "\t0\t0.0000000\n";
-    }  
+  // flags with negative values are used by GSA
+  if (flag == -1) { 
+    int eleTag = this->getTag();
+    s << "EL_BEAM\t" << eleTag << "\t";
+    s << sections[0]->getTag() << "\t" << sections[numSections-1]->getTag(); 
+    s  << "\t" << connectedExternalNodes(0) << "\t" << connectedExternalNodes(1);
+    s << "\t0\t0.0000000\n";
+  }
 
-    // flags with negative values are used by GSA  
-    else if (flag < -1) {
+  // flags with negative values are used by GSA  
+  else if (flag < -1) {
       int eleTag = this->getTag();
       int counter = (flag +1) * -1;
           this->computeBasicForces(Se);
@@ -854,225 +854,176 @@ ElasticForceBeamColumn3d::Print(OPS_Stream &s, int flag)
       s << "\t" << -T << "\t"  << MY1 << "\t" << MZ1 << endln;
       s << "MOMENT\t" << eleTag << "\t" << counter << "\t1";
       s << "\t" << T << ' ' << MY2 << ' '  <<  MZ2 << endln;
-    }
-
-    // flag set to 2 used to print everything .. used for viewing data for UCSD renderer  
-    else if (flag == 2) {
-       static Vector xAxis(3);
-       static Vector yAxis(3);
-       static Vector zAxis(3);
-
-       crdTransf->getLocalAxes(xAxis, yAxis, zAxis);
-
-       s << "#ForceBeamColumn3D\n";
-       s << "#LocalAxis " << xAxis(0) << " " << xAxis(1) << " " << xAxis(2);
-       s << " " << yAxis(0) << " " << yAxis(1) << " " << yAxis(2) << " ";
-       s << zAxis(0) << " " << zAxis(1) << " " << zAxis(2) << endln;
-
-       const Vector &node1Crd = theNodes[0]->getCrds();
-       const Vector &node2Crd = theNodes[1]->getCrds();        
-       const Vector &node1Disp = theNodes[0]->getDisp();
-       const Vector &node2Disp = theNodes[1]->getDisp();    
-
-       s << "#NODE " << node1Crd(0) << " " << node1Crd(1) << " " << node1Crd(2)
-         << " " << node1Disp(0) << " " << node1Disp(1) << " " << node1Disp(2)
-         << " " << node1Disp(3) << " " << node1Disp(4) << " " << node1Disp(5) << endln;
-
-       s << "#NODE " << node2Crd(0) << " " << node2Crd(1) << " " << node2Crd(2)
-         << " " << node2Disp(0) << " " << node2Disp(1) << " " << node2Disp(2)
-         << " " << node2Disp(3) << " " << node2Disp(4) << " " << node2Disp(5) << endln;
-
-           this->computeBasicForces(Se);
-       double P  = Se(0);
-       double MZ1 = Se(1);
-       double MZ2 = Se(2);
-       double MY1 = Se(3);
-       double MY2 = Se(4);
-       double L = crdTransf->getInitialLength();
-       double VY = (MZ1+MZ2)/L;
-       theVector(1) =  VY;
-       theVector(4) = -VY;
-       double VZ = (MY1+MY2)/L;
-       double T  = Se(5);
-       s << "#END_FORCES " << -P+p0[0] << ' '  <<  VY+p0[1] << ' '  << -VZ+p0[3] << ' ' 
-         << -T << ' '  << MY1 << ' ' << MZ1 << endln;
-       s << "#END_FORCES "  << P  << ' '  << -VY+p0[2] << ' ' << VZ+p0[4] << ' '  
-         << T << ' ' << MY2 << ' '  <<  MZ2 << endln;
-
-       // plastic hinge rotation
-       this->getInitialFlexibility(fe);
-       vp = crdTransf->getBasicTrialDisp();
-       vp.addMatrixVector(1.0, fe, Se, -1.0);
-       s << "#PLASTIC_HINGE_ROTATION " << vp[1] << " " << vp[2] << " " << vp[3] << " " << vp[4] 
-         << " " << 0.1*L << " " << 0.1*L << endln;
-/*
-       // allocate array of vectors to store section coordinates and displacements
-       static int maxNumSections = 0;
-       static Vector *coords = 0;
-       static Vector *displs = 0;
-       if (maxNumSections < numSections) {
-         if (coords != 0) 
-           delete [] coords;
-         if (displs != 0)
-           delete [] displs;
-
-         coords = new Vector [numSections];
-         displs = new Vector [numSections];
-
-         if (!coords) {
-           opserr << "ForceBeamColumn3d::Print() -- failed to allocate coords array";   
-           exit(-1);
-         }
-
-         int i;
-         for (i = 0; i < numSections; i++)
-           coords[i] = Vector(NDM);
-
-         if (!displs) {
-           opserr << "ForceBeamColumn3d::Print() -- failed to allocate coords array";   
-           exit(-1);
-         }
-
-         for (i = 0; i < numSections; i++)
-           displs[i] = Vector(NDM);
-
-         maxNumSections = numSections;
-       }
-
-       // compute section location & displacements
-       this->compSectionDisplacements(coords, displs);
-
-       // spit out the section location & invoke print on the scetion
-       for (int i=0; i<numSections; i++) {
-         s << "#SECTION " << (coords[i])(0) << " " << (coords[i])(1) << " " << (coords[i])(2);       
-         s << " " << (displs[i])(0) << " " << (displs[i])(1) << " " << (displs[i])(2) << endln;
-         sections[i]->Print(s, flag); 
-       }
-           */
-    }
-
-        if (flag == OPS_PRINT_CURRENTSTATE) {
-       s << "\nElement: " << this->getTag() << " Type: ElasticForceBeamColumn3d ";
-       s << "\tConnected Nodes: " << connectedExternalNodes ;
-       s << "\tNumber of Sections: " << numSections;
-       s << "\tMass density: " << rho << endln;
-       beamIntegr->Print(s, flag);
-           this->computeBasicForces(Se);
-       double P  = Se(0);
-       double MZ1 = Se(1);
-       double MZ2 = Se(2);
-       double MY1 = Se(3);
-       double MY2 = Se(4);
-       double L = crdTransf->getInitialLength();
-       double VY = (MZ1+MZ2)/L;
-       theVector(1) =  VY;
-       theVector(4) = -VY;
-       double VZ = (MY1+MY2)/L;
-       double T  = Se(5);
-       s << "\tEnd 1 Forces (P MZ VY MY VZ T): "
-         << -P+p0[0] << " " << MZ1 << " " <<  VY+p0[1] << " " 
-         << MY1 << " " << -VZ+p0[3] << " " << T << endln;
-       s << "\tEnd 2 Forces (P MZ VY MY VZ T): "
-         << P        << " " << MZ2 << " " << -VY+p0[2] << " " 
-         << MY2 << " " <<  VZ+p0[4] << " " << -T << endln;
-
-       if (flag == 1) { 
-         for (int i = 0; i < numSections; i++)
-           s << "\numSections "<<i<<" :" << *sections[i];
-       }
-    }
-        
-        if (flag == OPS_PRINT_PRINTMODEL_JSON) {
-                s << "\t\t\t{";
-                s << "\"name\": " << this->getTag() << ", ";
-                s << "\"type\": \"ElasticForceBeamColumn3d\", ";
-                s << "\"nodes\": [" << connectedExternalNodes(0) << ", " << connectedExternalNodes(1) << "], ";
-                s << "\"sections\": [";
-                for (int i = 0; i < numSections - 1; i++)
-                        s << "\"" << sections[i]->getTag() << "\", ";
-                s << "\"" << sections[numSections - 1]->getTag() << "\"], ";
-                s << "\"integration\": ";
-                beamIntegr->Print(s, flag);
-                s << ", \"massperlength\": " << rho << ", ";
-                s << "\"crdTransformation\": \"" << crdTransf->getTag() << "\"}";
-        }
   }
 
-  OPS_Stream &operator<<(OPS_Stream &s, ElasticForceBeamColumn3d &E)
-  {
-    E.Print(s);
-    return s;
+  // flag set to 2 used to print everything .. used for viewing data for UCSD renderer  
+  else if (flag == 2) {
+      static Vector xAxis(3);
+      static Vector yAxis(3);
+      static Vector zAxis(3);
+
+      crdTransf->getLocalAxes(xAxis, yAxis, zAxis);
+
+      s << "#ForceBeamColumn3D\n";
+      s << "#LocalAxis " << xAxis(0) << " " << xAxis(1) << " " << xAxis(2);
+      s << " " << yAxis(0) << " " << yAxis(1) << " " << yAxis(2) << " ";
+      s << zAxis(0) << " " << zAxis(1) << " " << zAxis(2) << endln;
+
+      const Vector &node1Crd = theNodes[0]->getCrds();
+      const Vector &node2Crd = theNodes[1]->getCrds();        
+      const Vector &node1Disp = theNodes[0]->getDisp();
+      const Vector &node2Disp = theNodes[1]->getDisp();    
+
+      s << "#NODE " << node1Crd(0) << " " << node1Crd(1) << " " << node1Crd(2)
+        << " " << node1Disp(0) << " " << node1Disp(1) << " " << node1Disp(2)
+        << " " << node1Disp(3) << " " << node1Disp(4) << " " << node1Disp(5) << endln;
+
+      s << "#NODE " << node2Crd(0) << " " << node2Crd(1) << " " << node2Crd(2)
+        << " " << node2Disp(0) << " " << node2Disp(1) << " " << node2Disp(2)
+        << " " << node2Disp(3) << " " << node2Disp(4) << " " << node2Disp(5) << endln;
+
+          this->computeBasicForces(Se);
+      double P  = Se(0);
+      double MZ1 = Se(1);
+      double MZ2 = Se(2);
+      double MY1 = Se(3);
+      double MY2 = Se(4);
+      double L = crdTransf->getInitialLength();
+      double VY = (MZ1+MZ2)/L;
+      theVector(1) =  VY;
+      theVector(4) = -VY;
+      double VZ = (MY1+MY2)/L;
+      double T  = Se(5);
+      s << "#END_FORCES " << -P+p0[0] << ' '  <<  VY+p0[1] << ' '  << -VZ+p0[3] << ' ' 
+        << -T << ' '  << MY1 << ' ' << MZ1 << endln;
+      s << "#END_FORCES "  << P  << ' '  << -VY+p0[2] << ' ' << VZ+p0[4] << ' '  
+        << T << ' ' << MY2 << ' '  <<  MZ2 << endln;
+
+      // plastic hinge rotation
+      this->getInitialFlexibility(fe);
+      vp = crdTransf->getBasicTrialDisp();
+      vp.addMatrixVector(1.0, fe, Se, -1.0);
+      s << "#PLASTIC_HINGE_ROTATION " << vp[1] << " " << vp[2] << " " << vp[3] << " " << vp[4] 
+        << " " << 0.1*L << " " << 0.1*L << endln;
   }
 
-  Response*
-  ElasticForceBeamColumn3d::setResponse(const char **argv, int argc, OPS_Stream &output)
-  {
+  if (flag == OPS_PRINT_CURRENTSTATE) {
+      s << "\nElement: " << this->getTag() << " Type: ElasticForceBeamColumn3d ";
+      s << "\tConnected Nodes: " << connectedExternalNodes ;
+      s << "\tNumber of Sections: " << numSections;
+      s << "\tMass density: " << rho << endln;
+      beamIntegr->Print(s, flag);
+          this->computeBasicForces(Se);
+      double P  = Se(0);
+      double MZ1 = Se(1);
+      double MZ2 = Se(2);
+      double MY1 = Se(3);
+      double MY2 = Se(4);
+      double L = crdTransf->getInitialLength();
+      double VY = (MZ1+MZ2)/L;
+      theVector(1) =  VY;
+      theVector(4) = -VY;
+      double VZ = (MY1+MY2)/L;
+      double T  = Se(5);
+      s << "\tEnd 1 Forces (P MZ VY MY VZ T): "
+        << -P+p0[0] << " " << MZ1 << " " <<  VY+p0[1] << " " 
+        << MY1 << " " << -VZ+p0[3] << " " << T << endln;
+      s << "\tEnd 2 Forces (P MZ VY MY VZ T): "
+        << P        << " " << MZ2 << " " << -VY+p0[2] << " " 
+        << MY2 << " " <<  VZ+p0[4] << " " << -T << endln;
 
-    Response *theResponse = 0;
+      if (flag == 1) { 
+        for (int i = 0; i < numSections; i++)
+          s << "\numSections "<<i<<" :" << *sections[i];
+      }
+  }
 
-    output.tag("ElementOutput");
-    output.attr("eleType","ElasticForceBeamColumn3d");
-    output.attr("eleTag",this->getTag());
-    output.attr("node1",connectedExternalNodes[0]);
-    output.attr("node2",connectedExternalNodes[1]);
-
-    //
-    // we compare argv[0] for known response types 
-    //
-
-    // global force - 
-    if (strcmp(argv[0],"forces") == 0 || strcmp(argv[0],"force") == 0
-        || strcmp(argv[0],"globalForce") == 0 || strcmp(argv[0],"globalForces") == 0) {
-
-      output.tag("ResponseType","Px_1");
-      output.tag("ResponseType","Py_1");
-      output.tag("ResponseType","Pz_1");
-      output.tag("ResponseType","Mx_1");
-      output.tag("ResponseType","My_1");
-      output.tag("ResponseType","Mz_1");
-      output.tag("ResponseType","Px_2");
-      output.tag("ResponseType","Py_2");
-      output.tag("ResponseType","Pz_2");
-      output.tag("ResponseType","Mx_2");
-      output.tag("ResponseType","My_2");
-      output.tag("ResponseType","Mz_2");
+  if (flag == OPS_PRINT_PRINTMODEL_JSON) {
+          s << "\t\t\t{";
+          s << "\"name\": " << this->getTag() << ", ";
+          s << "\"type\": \"ElasticForceBeamColumn3d\", ";
+          s << "\"nodes\": [" << connectedExternalNodes(0) << ", " << connectedExternalNodes(1) << "], ";
+          s << "\"sections\": [";
+          for (int i = 0; i < numSections - 1; i++)
+                  s << "\"" << sections[i]->getTag() << "\", ";
+          s << "\"" << sections[numSections - 1]->getTag() << "\"], ";
+          s << "\"integration\": ";
+          beamIntegr->Print(s, flag);
+          s << ", \"massperlength\": " << rho << ", ";
+          s << "\"crdTransformation\": \"" << crdTransf->getTag() << "\"}";
+  }
+}
 
 
-      theResponse = new ElementResponse(this, 1, theVector);
+Response*
+ElasticForceBeamColumn3d::setResponse(const char **argv, int argc, OPS_Stream &output)
+{
 
-    // local force -
-    }  else if (strcmp(argv[0],"localForce") == 0 || strcmp(argv[0],"localForces") == 0) {
+  Response *theResponse = 0;
 
-      output.tag("ResponseType","N_1");
-      output.tag("ResponseType","Vy_1");
-      output.tag("ResponseType","Vz_1");
-      output.tag("ResponseType","T_1");
-      output.tag("ResponseType","My_1");
-      output.tag("ResponseType","Mz_1");
-      output.tag("ResponseType","N_2");
-      output.tag("ResponseType","Vy_2");
-      output.tag("ResponseType","Vz_2");
-      output.tag("ResponseType","T_2");
-      output.tag("ResponseType","My_2");
-      output.tag("ResponseType","Mz_2");
+  output.tag("ElementOutput");
+  output.attr("eleType","ElasticForceBeamColumn3d");
+  output.attr("eleTag",this->getTag());
+  output.attr("node1",connectedExternalNodes[0]);
+  output.attr("node2",connectedExternalNodes[1]);
 
-      theResponse = new ElementResponse(this, 2, theVector);
+  //
+  // we compare argv[0] for known response types 
+  //
 
-    // chord rotation -
-    }  else if (strcmp(argv[0],"chordRotation") == 0 || strcmp(argv[0],"chordDeformation") == 0 
-              || strcmp(argv[0],"basicDeformation") == 0) {
+  // global force - 
+  if (strcmp(argv[0],"forces") == 0 || strcmp(argv[0],"force") == 0
+      || strcmp(argv[0],"globalForce") == 0 || strcmp(argv[0],"globalForces") == 0) {
 
-      output.tag("ResponseType","eps");
-      output.tag("ResponseType","thetaZ_1");
-      output.tag("ResponseType","thetaZ_2");
-      output.tag("ResponseType","thetaY_1");
-      output.tag("ResponseType","thetaY_2");
-      output.tag("ResponseType","thetaX");
+    output.tag("ResponseType","Px_1");
+    output.tag("ResponseType","Py_1");
+    output.tag("ResponseType","Pz_1");
+    output.tag("ResponseType","Mx_1");
+    output.tag("ResponseType","My_1");
+    output.tag("ResponseType","Mz_1");
+    output.tag("ResponseType","Px_2");
+    output.tag("ResponseType","Py_2");
+    output.tag("ResponseType","Pz_2");
+    output.tag("ResponseType","Mx_2");
+    output.tag("ResponseType","My_2");
+    output.tag("ResponseType","Mz_2");
 
-      theResponse = new ElementResponse(this, 3, Vector(6));
 
-    // plastic rotation -
-    } else if (strcmp(argv[0],"plasticRotation") == 0 || strcmp(argv[0],"plasticDeformation") == 0) {
+    theResponse = new ElementResponse(this, 1, theVector);
+
+  // local force -
+  }  else if (strcmp(argv[0],"localForce") == 0 || strcmp(argv[0],"localForces") == 0) {
+
+    output.tag("ResponseType","N_1");
+    output.tag("ResponseType","Vy_1");
+    output.tag("ResponseType","Vz_1");
+    output.tag("ResponseType","T_1");
+    output.tag("ResponseType","My_1");
+    output.tag("ResponseType","Mz_1");
+    output.tag("ResponseType","N_2");
+    output.tag("ResponseType","Vy_2");
+    output.tag("ResponseType","Vz_2");
+    output.tag("ResponseType","T_2");
+    output.tag("ResponseType","My_2");
+    output.tag("ResponseType","Mz_2");
+
+    theResponse = new ElementResponse(this, 2, theVector);
+
+  // chord rotation -
+  }  else if (strcmp(argv[0],"chordRotation") == 0 || strcmp(argv[0],"chordDeformation") == 0 
+            || strcmp(argv[0],"basicDeformation") == 0) {
+
+    output.tag("ResponseType","eps");
+    output.tag("ResponseType","thetaZ_1");
+    output.tag("ResponseType","thetaZ_2");
+    output.tag("ResponseType","thetaY_1");
+    output.tag("ResponseType","thetaY_2");
+    output.tag("ResponseType","thetaX");
+
+    theResponse = new ElementResponse(this, 3, Vector(6));
+
+  // plastic rotation -
+  } else if (strcmp(argv[0],"plasticRotation") == 0 || strcmp(argv[0],"plasticDeformation") == 0) {
 
     output.tag("ResponseType","epsP");
     output.tag("ResponseType","thetaZP_1");

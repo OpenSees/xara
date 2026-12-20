@@ -113,7 +113,7 @@ class PrismFrame3d02 : public BasicFrame3d, public FiniteElement<2, 3, 6>
     constexpr static int NBV = 12,
                          NDF =  6;
     struct Param {
-      enum {E, G, A, Ay, Az, Iy, Iz, J, HingeY, HingeZ, Rho};
+      enum {E=1, G, A, Ay, Az, Iy, Iz, J, HingeY, HingeZ, Rho};
     };
 
     void formBasicStiffness(OpenSees::MatrixND<NBV,NBV>& kb) const;

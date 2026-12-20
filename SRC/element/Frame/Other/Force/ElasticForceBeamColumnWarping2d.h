@@ -90,7 +90,7 @@ class ElasticForceBeamColumnWarping2d: public Element
   
   ~ElasticForceBeamColumnWarping2d();
   
-  const char *getClassType(void) const {return "ElasticForceBeamColumnWarping2d";};
+  const char *getClassType() const {return "ElasticForceBeamColumnWarping2d";}
 
   int getNumExternalNodes(void) const;
   const ID &getExternalNodes(void);

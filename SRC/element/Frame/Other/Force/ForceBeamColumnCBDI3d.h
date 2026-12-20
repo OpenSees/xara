@@ -104,14 +104,13 @@ class ForceBeamColumnCBDI3d: public Element
   int addLoad(ElementalLoad *theLoad, double loadFactor);
   int addInertiaLoadToUnbalance(const Vector &accel);
   
-  const Vector &getResistingForce(void);
-  const Vector &getResistingForceIncInertia(void);            
+  const Vector &getResistingForce();
+  const Vector &getResistingForceIncInertia();            
   
   int sendSelf(int cTag, Channel &theChannel);
   int recvSelf(int cTag, Channel &theChannel, FEM_ObjectBroker &theBroker);
-  
-  friend OPS_Stream &operator<<(OPS_Stream &s, ForceBeamColumnCBDI3d &E);        
-  void Print(OPS_Stream &s, int flag =0);    
+
+  void Print(OPS_Stream &s, int flag);    
   
   Response *setResponse(const char **argv, int argc, OPS_Stream &s);
   int getResponse(int responseID, Information &eleInformation);
@@ -126,9 +125,8 @@ class ForceBeamColumnCBDI3d: public Element
   const Matrix &getKiSensitivity(int gradNumber);
   const Matrix &getMassSensitivity(int gradNumber);
   int commitSensitivity(int gradNumber, int numGrads);
-  // AddingSensitivity:END ///////////////////////////////////////////
 
- protected:
+protected:
   void setSectionPointers(int numSections, SectionForceDeformation **secPtrs);
   int getInitialFlexibility(Matrix &fe);
   int getInitialDeformations(Vector &v0);

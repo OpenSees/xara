@@ -81,10 +81,10 @@ class ElasticForceBeamColumn2d: public Element
   
   ~ElasticForceBeamColumn2d();
   
-  const char *getClassType(void) const {return "ElasticForceBeamColumn2d";};
+  const char *getClassType() const {return "ElasticForceBeamColumn2d";}
 
-  int getNumExternalNodes(void) const;
-  const ID &getExternalNodes(void);
+  int getNumExternalNodes() const;
+  const ID &getExternalNodes();
   Node **getNodePtrs(void);
   
   int getNumDOF(void);
@@ -97,20 +97,19 @@ class ElasticForceBeamColumn2d: public Element
   
   const Matrix &getTangentStiff(void);
   const Matrix &getInitialStiff(void);
-  const Matrix &getMass(void);    
+  const Matrix &getMass();    
   
-  void zeroLoad(void);	
+  void zeroLoad();	
   int addLoad(ElementalLoad *theLoad, double loadFactor);
   int addInertiaLoadToUnbalance(const Vector &accel);
   
-  const Vector &getResistingForce(void);
-  const Vector &getResistingForceIncInertia(void);            
+  const Vector &getResistingForce();
+  const Vector &getResistingForceIncInertia();            
   
   int sendSelf(int cTag, Channel &theChannel);
   int recvSelf(int cTag, Channel &theChannel, FEM_ObjectBroker &theBroker);
-  
-  friend OPS_Stream &operator<<(OPS_Stream &s, ElasticForceBeamColumn2d &E);        
-  void Print(OPS_Stream &s, int flag =0);    
+    
+  void Print(OPS_Stream &s, int flag);    
   
   Response *setResponse(const char **argv, int argc, OPS_Stream &s);
   int getResponse(int responseID, Information &eleInformation);

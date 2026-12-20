@@ -3085,13 +3085,6 @@ ForceBeamColumnCBDI3d::Print(OPS_Stream &s, int flag)
   }
 }
 
-OPS_Stream &operator<<(OPS_Stream &s, ForceBeamColumnCBDI3d &E)
-{
-  E.Print(s);
-  return s;
-}
-
-
 void
 ForceBeamColumnCBDI3d::setSectionPointers(int numSec, SectionForceDeformation **secPtrs)
 {

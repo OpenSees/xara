@@ -114,9 +114,8 @@ class ForceBeamColumn2dThermal: public Element
   
   int sendSelf(int cTag, Channel &theChannel);
   int recvSelf(int cTag, Channel &theChannel, FEM_ObjectBroker &theBroker);
-  
-  friend OPS_Stream &operator<<(OPS_Stream &s, ForceBeamColumn2dThermal &E);        
-  void Print(OPS_Stream &s, int flag =0);    
+ 
+  void Print(OPS_Stream &s, int flag);    
   
   Response *setResponse(const char **argv, int argc, OPS_Stream &s);
   int getResponse(int responseID, Information &eleInformation);

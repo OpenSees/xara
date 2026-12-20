@@ -1,25 +1,22 @@
 //===----------------------------------------------------------------------===//
 //
 //                                   xara
-//                              https://xara.so
+//                             https://xara.dev
 //
 //===----------------------------------------------------------------------===//
 //
 // Copyright (c) 2025, Claudio M. Perez
 // All rights reserved.  No warranty, explicit or implicit, is provided.
 //
-// This source code is licensed under the BSD 2-Clause License.
-// See LICENSE file or https://opensource.org/licenses/BSD-2-Clause
+// SPDX-License-Identifier: BSD-2-Clause
 //
 //===----------------------------------------------------------------------===//
 //
 // Written: cmp 2024
 //
-#ifndef PrismFrame3d_h
-#define PrismFrame3d_h
+#pragma once
 
 #include <array>
-#include <Node.h>
 #include <Matrix.h>
 #include <Vector.h>
 #include <MatrixND.h>
@@ -27,7 +24,6 @@
 #include <Frame/BasicFrame3d.h>
 #include <BasicFrameTransf.h>
 
-class Channel;
 class Information;
 class Response;
 class FrameSection;
@@ -40,7 +36,7 @@ class PrismFrame3d : public BasicFrame3d, public FiniteElement<2, 3, 6>
 {
   public:
     PrismFrame3d(int tag, 
-                 std::array<int, 2>& nodes,
+                 const std::array<int, 2>& nodes,
                  double A, double E, double G, 
 		             double Jx, double Iy, double Iz,
                  FrameTransformBuilder&,
@@ -50,7 +46,7 @@ class PrismFrame3d : public BasicFrame3d, public FiniteElement<2, 3, 6>
                  int shear_flag);
 
     PrismFrame3d(int tag,
-                 std::array<int,2>& nodes,
+                 const std::array<int,2>& nodes,
                  FrameSection &section, 
                  FrameTransformBuilder&,
                  double density, int mass_flag, bool use_mass,
@@ -82,9 +78,6 @@ class PrismFrame3d : public BasicFrame3d, public FiniteElement<2, 3, 6>
     const Vector &getResistingForce() final;
     const Matrix &getMass() final;
 
-    int sendSelf(int commitTag, Channel &) override;
-    int recvSelf(int commitTag, Channel &, FEM_ObjectBroker &) override;
-
     void Print(OPS_Stream &s, int flag) override;
 
     Response *setResponse(const char **argv, int argc, OPS_Stream &s) final;
@@ -115,11 +108,13 @@ class PrismFrame3d : public BasicFrame3d, public FiniteElement<2, 3, 6>
     constexpr static int NBV = 6,
                          NDF = 6;
     struct Param {
-      enum {E, G, A, Ay, Az, Iy, Iz, J, HingeY, HingeZ, Rho};
+      enum {E=1, G, A, Ay, Az, Iy, Iz, J, HingeY, HingeZ, Rho};
     };
 
     void formBasicStiffness(OpenSees::MatrixND<6,6>& kb) const;
     VectorND<NBV> getBasicForceGrad(int grad);
+    void formShearLoadDeformations(OpenSees::VectorND<6>& v) const;
+    void formEulerLoadDeformations(OpenSees::VectorND<6>& v) const;
 
     double E,G;  // elastic properties
 
@@ -158,6 +153,3 @@ class PrismFrame3d : public BasicFrame3d, public FiniteElement<2, 3, 6>
     OpenSees::VectorND<6>   q;
     BasicFrameTransf3d<NDF> *basic_system;
 };
-
-
-#endif

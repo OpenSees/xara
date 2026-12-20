@@ -966,11 +966,6 @@ ElasticForceBeamColumn2d::Print(OPS_Stream &s, int flag)
   }
 }
 
-OPS_Stream &operator<<(OPS_Stream &s, ElasticForceBeamColumn2d &E)
-{
-  E.Print(s);
-  return s;
-}
 
 
 Response*
