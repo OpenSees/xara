@@ -29,33 +29,11 @@
 //
 #include <ENTMaterial.h>
 #include <Vector.h>
-#include <Channel.h>
 #include <Information.h>
 #include <Parameter.h>
-#include <elementAPI.h>
 #include <string.h>
 #include <math.h>
 
-void * OPS_ADD_RUNTIME_VPV(OPS_ENTMaterial)
-{
-    if(OPS_GetNumRemainingInputArgs() < 2) {
-	opserr<<"WARNING: invalid #args: ENT matTag E\n";
-	return 0;
-    }
-
-    int tag;
-    int num = 1;
-    if(OPS_GetIntInput(&num, &tag) < 0) return 0;
-
-    double E;
-    if(OPS_GetDoubleInput(&num, &E) < 0) return 0;
-
-    UniaxialMaterial* mat = new ENTMaterial(tag,E);
-    if(mat == 0) 
-      return 0;
-
-    return mat;
-}
 
 ENTMaterial::ENTMaterial(int tag, double e, double A, double B)
   :UniaxialMaterial(tag,MAT_TAG_ENTMaterial),
@@ -79,18 +57,18 @@ ENTMaterial::~ENTMaterial()
 int 
 ENTMaterial::setTrialStrain(double strain, double strainRate)
 {
-    trialStrain = strain;
-    return 0;
+  trialStrain = strain;
+  return 0;
 }
 
 double 
-ENTMaterial::getStrain(void)
+ENTMaterial::getStrain()
 {
   return trialStrain;
 }
 
 double 
-ENTMaterial::getStress(void)
+ENTMaterial::getStress()
 {
   if (trialStrain < 0.0)
     return E*trialStrain;
@@ -101,7 +79,7 @@ ENTMaterial::getStress(void)
 }
 
 double 
-ENTMaterial::getTangent(void)
+ENTMaterial::getTangent()
 {
   if (trialStrain <= 0.0)
     return E;
@@ -114,29 +92,29 @@ ENTMaterial::getTangent(void)
 }
 
 int 
-ENTMaterial::commitState(void)
-{   
-    commitStrain = trialStrain;
-    return 0;
+ENTMaterial::commitState()
+{
+  commitStrain = trialStrain;
+  return 0;
 }
 
 int 
-ENTMaterial::revertToLastCommit(void)
+ENTMaterial::revertToLastCommit()
 {
-    trialStrain = commitStrain;
-    return 0;
+  trialStrain = commitStrain;
+  return 0;
 }
 
 int 
-ENTMaterial::revertToStart(void)
+ENTMaterial::revertToStart()
 {
-    commitStrain = 0.;
-    trialStrain = 0.;
-    return 0;
+  commitStrain = 0.;
+  trialStrain = 0.;
+  return 0;
 }
 
 UniaxialMaterial *
-ENTMaterial::getCopy(void)
+ENTMaterial::getCopy()
 {
   ENTMaterial *theCopy = new ENTMaterial(this->getTag(),E);
   theCopy->trialStrain = trialStrain;
@@ -144,52 +122,6 @@ ENTMaterial::getCopy(void)
   return theCopy;
 }
 
-int 
-ENTMaterial::sendSelf(int cTag, Channel &theChannel)
-{
-  int res = 0;
-
-  static Vector data(5);
-  data(0) = this->getTag();
-  data(1) = E;
-  data(2) = a;
-  data(3) = b;
-  data(4) = commitStrain;
-
-  res = theChannel.sendVector(this->getDbTag(), cTag, data);
-  if (res < 0) 
-    opserr << "ENTMaterial::sendSelf() - failed to send data\n";
-
-  return res;
-}
-
-int 
-ENTMaterial::recvSelf(int cTag, Channel &theChannel, 
-			       FEM_ObjectBroker &theBroker)
-{
-  int res = 0;
-  static Vector data(5);
-  res = theChannel.recvVector(this->getDbTag(), cTag, data);
-  
-  if (res < 0) {
-      opserr << "ENTMaterial::recvSelf() - failed to receive data\n";
-      E = 0;
-      a = 0;
-      b = 0;
-      commitStrain = 0;
-      this->setTag(0);
-  }
-  else {
-    this->setTag((int)data(0));
-    E = data(1);
-    a = data(2);
-    b = data(3);
-    commitStrain = data(4);
-    trialStrain = commitStrain;
-  }
-    
-  return res;
-}
 
 void 
 ENTMaterial::Print(OPS_Stream &s, int flag)

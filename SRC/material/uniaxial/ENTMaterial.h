@@ -21,11 +21,7 @@
 // $Revision: 1.9 $
 // $Date: 2010-04-06 20:18:49 $
 // $Source: /usr/local/cvs/OpenSees/SRC/material/uniaxial/ENTMaterial.h,v $
-                                                                        
-                                                                        
-#ifndef ENTMaterial_h
-#define ENTMaterial_h
-
+//
 // Written: fmk 
 // Created: 07/98
 // Revision: A
@@ -40,7 +36,7 @@
 //
 //
 // What: "@(#) ENTMaterial.h, revA"
-
+#pragma once
 #include <UniaxialMaterial.h>
 
 class ENTMaterial : public UniaxialMaterial
@@ -50,25 +46,21 @@ class ENTMaterial : public UniaxialMaterial
     ENTMaterial();    
     ~ENTMaterial();
 
-    const char *getClassType(void) const {return "ENTMaterial";};
+    const char *getClassType() const {return "ENTMaterial";}
 
     int setTrialStrain(double strain, double strainRate = 0.0); 
-    double getStrain(void);
-    double getStress(void);
-    double getTangent(void);
-    double getInitialTangent(void) {return E;};
+    double getStrain();
+    double getStress();
+    double getTangent();
+    double getInitialTangent() {return E;}
 
-    int commitState(void);
-    int revertToLastCommit(void);    
-    int revertToStart(void);        
+    int commitState();
+    int revertToLastCommit();    
+    int revertToStart();        
 
-    UniaxialMaterial *getCopy(void);
+    UniaxialMaterial *getCopy();
     
-    int sendSelf(int commitTag, Channel &theChannel);  
-    int recvSelf(int commitTag, Channel &theChannel, 
-		 FEM_ObjectBroker &theBroker);    
-    
-    void Print(OPS_Stream &s, int flag =0);
+    void Print(OPS_Stream &s, int flag);
     
     int setParameter(const char **argv, int argc, Parameter &param);
     int updateParameter(int parameterID, Information &info);
@@ -78,21 +70,16 @@ class ENTMaterial : public UniaxialMaterial
     double getStressSensitivity(int gradIndex, bool conditional);
     double getInitialTangentSensitivity(int gradIndex);
     int commitSensitivity(double strainGradient, int gradIndex, int numGrads);
-    // AddingSensitivity:END ///////////////////////////////////////////
+
 
   private:
     double E;
     double commitStrain;
     double trialStrain;
 
-    // AddingSensitivity:BEGIN //////////////////////////////////////////
+
     int parameterID;
-    // AddingSensitivity:END ///////////////////////////////////////////
 
     double a;
     double b;
 };
-
-
-#endif
-
