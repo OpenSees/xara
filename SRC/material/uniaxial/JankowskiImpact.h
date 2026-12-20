@@ -40,49 +40,43 @@
 // mEff: effective mass of the colliding bodies
 // gap: initial gap (must be a negative value)
 // n: displacement exponent (default is 1.5)
+//
 
-
-#ifndef JankowskiImpact_h
-#define JankowskiImpact_h
-
+#pragma once
 #include <UniaxialMaterial.h>
 
 class JankowskiImpact : public UniaxialMaterial
 {
-  public: 
-    JankowskiImpact(int tag, double Kh, double xi, double mEff, double gap, double n);   
-    JankowskiImpact(); 
-    ~JankowskiImpact();
+public: 
+  JankowskiImpact(int tag, double Kh, double xi, double mEff, double gap, double n);   
+  JankowskiImpact(); 
+  ~JankowskiImpact();
 
-    const char *getClassType(void) const {return "JankowskiImpact";};
+  const char *getClassType() const {return "JankowskiImpact";}
 
-    int setTrialStrain(double strain, double strainRate); 
-	
-    double getStrain(void); 
-    double getStrainRate(void);
-    double getStress(void);
-    double getTangent(void);
-    double getInitialTangent(void);
+  int setTrialStrain(double strain, double strainRate); 
 
-    int commitState(void);
-    int revertToLastCommit(void);    
-    int revertToStart(void);       
-        
-    UniaxialMaterial *getCopy(void);
-    
-    int sendSelf(int commitTag, Channel &theChannel);  
-    int recvSelf(int commitTag, Channel &theChannel,
-		 FEM_ObjectBroker &theBroker);    
-    
-    void Print(OPS_Stream &s, int flag =0);
-    
-  private:
-    // input variables
-    double Kh; // nonlinear Hertz contact stiffness
-    double xi; // impact damping ratio
-    double mEff; //effective mass of the colliding bodies
-    double gap; // initial gap distance (must be a negative value)
-    double n; // displacement exponent (default is 1.5)
+  double getStrain(); 
+  double getStrainRate();
+  double getStress();
+  double getTangent();
+  double getInitialTangent();
+
+  int commitState();
+  int revertToLastCommit();    
+  int revertToStart();       
+      
+  UniaxialMaterial *getCopy(); 
+  
+  void Print(OPS_Stream &s, int flag);
+
+private:
+  // input variables
+  double Kh; // nonlinear Hertz contact stiffness
+  double xi; // impact damping ratio
+  double mEff; //effective mass of the colliding bodies
+  double gap; // initial gap distance (must be a negative value)
+  double n; // displacement exponent (default is 1.5)
     
     // state variables
 	double commitStrain;
@@ -98,5 +92,3 @@ class JankowskiImpact : public UniaxialMaterial
 	int printFlag; // print flag for impact event
 	
 };
-
-#endif

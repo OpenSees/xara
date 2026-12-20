@@ -42,7 +42,6 @@
 
 #include <ImpactMaterial.h>
 #include <Vector.h>
-#include <Channel.h>
 #include <math.h>
 #include <float.h>
 
@@ -218,48 +217,6 @@ ImpactMaterial::getCopy(void)
     return theCopy;
 }
 
-int 
-ImpactMaterial::sendSelf(int cTag, Channel &theChannel)
-{
-    int res = 0;
-    static Vector data(8);
-    data(0) = this->getTag();
-    data(1) = K1;
-    data(2) = K2;
-    data(3) = Delta_y;
-    data(4) = gap;
-    data(5) = Cstress; 
-    data(6) = Cstrain;
-    data(7) = Ttangent;
-    res = theChannel.sendVector(this->getDbTag(), cTag, data);
-    if (res < 0) 
-        opserr << "ImpactMaterial::sendSelf() - failed to send data\n";
-    return res;
-}
-
-int 
-ImpactMaterial::recvSelf(int cTag, Channel &theChannel, 
-    FEM_ObjectBroker &theBroker)
-{
-    int res = 0;
-    static Vector data(8);
-    res = theChannel.recvVector(this->getDbTag(), cTag, data);
-    if (res < 0)
-        opserr << "ImpactMaterial::recvSelf() - failed to recv data\n";
-    else {
-        this->setTag((int)data(0));
-        K1 = data(1);
-        K2 = data(2);
-        Delta_y = data(3);
-        gap = data(4);
-        Cstress = data(5); 
-        Cstrain = data(6);
-        Ttangent = data(7);
-        Tstress = Cstress;
-        Tstrain = Cstrain;
-    }
-    return res;
-}
 
 void 
 ImpactMaterial::Print(OPS_Stream &s, int flag)
@@ -273,7 +230,7 @@ ImpactMaterial::Print(OPS_Stream &s, int flag)
     }
     
     if (flag == OPS_PRINT_PRINTMODEL_JSON) {
-        s << "\t\t\t{";
+        s << OPS_PRINT_JSON_MATE_INDENT << "{";
         s << "\"name\": \"" << this->getTag() << "\", ";
         s << "\"type\": \"ImpactMaterial\", ";
         s << "\"K1\": " << K1 << ", ";

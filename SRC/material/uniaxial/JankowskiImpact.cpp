@@ -39,7 +39,6 @@
 //
 #include <stdlib.h>
 #include <Vector.h>
-#include <Channel.h>
 #include <math.h>
 #include <float.h>
 
@@ -47,10 +46,10 @@
 #include <OPS_Globals.h>
 #include <JankowskiImpact.h>
 
-static int numJankowskiImpact = 0;
 
 void *OPS_ADD_RUNTIME_VPV(OPS_JankowskiImpact)
 {
+  static int numJankowskiImpact = 0;
   // kudos
   if (numJankowskiImpact == 0) {
     numJankowskiImpact++;
@@ -97,10 +96,7 @@ void *OPS_ADD_RUNTIME_VPV(OPS_JankowskiImpact)
 	 
   // parsing was successful - allocate material
   theMaterial = new JankowskiImpact(iData[0], dData[0], dData[1], dData[2], dData[3], dData[4]);
-  if (theMaterial == 0) {
-    opserr << "WARNING could not create uniaxialMaterial JankowskiImpact\n";
-    return 0;
-  }
+
 
   return theMaterial;
 }
@@ -127,7 +123,7 @@ JankowskiImpact::JankowskiImpact()
 
 }
 
-// destructor
+
 JankowskiImpact::~JankowskiImpact()
 {
   // does nothing
@@ -137,8 +133,8 @@ JankowskiImpact::~JankowskiImpact()
 int 
 JankowskiImpact::setTrialStrain(double strain, double strainRate)
 {
-	  // set the trial strain & trial strain rate
-  	trialStrain = strain;
+  // set the trial strain & trial strain rate
+  trialStrain = strain;
 	trialStrainRate = strainRate;
   
 	// gap is open
@@ -169,45 +165,45 @@ JankowskiImpact::setTrialStrain(double strain, double strainRate)
 			trialTangent = -n*Kh*pow(-(trialStrain-gap),n-1.0); // contact stiffness - restitution period
 		}
 	}
-    return 0;
+  return 0;
 }
 
-// retrieve trial strain
+
 double 
 JankowskiImpact::getStrain()
 {
   return trialStrain;
 }
 
-// retrieve trial strain rate
+
 double 
 JankowskiImpact::getStrainRate()
 {
   return trialStrainRate;
 }
 
-// retrieve trial stress
+
 double 
 JankowskiImpact::getStress()
 {
   return trialStress;
 }
 
-// retrieve trial tangent stiffness
+
 double 
 JankowskiImpact::getTangent()
 {
   return trialTangent;
 }
 
-// retrieve initial tangent stiffness
+
 double 
 JankowskiImpact::getInitialTangent()
 {
   return 0.0; 
 }
 
-// commit state
+
 int 
 JankowskiImpact::commitState()
 {
@@ -218,33 +214,32 @@ JankowskiImpact::commitState()
 	return 0;
 }
 
-// revert to last comitted state
+
 int 
 JankowskiImpact::revertToLastCommit()
 {
-	trialStrain = commitStrain;
-	trialStrainRate = commitStrainRate;
-	trialStress = commitStress;
-	trialTangent = commitTangent;
-    return 0;
+  trialStrain = commitStrain;
+  trialStrainRate = commitStrainRate;
+  trialStress = commitStress;
+  trialTangent = commitTangent;
+  return 0;
 }
 
-// revert to initial state
 int 
 JankowskiImpact::revertToStart()
 {
-    commitStrain = 0.0;
-    commitStrainRate = 0.0;
-	commitStress = 0.0;
-	commitTangent = 0.0;
-    trialStrain = 0.0;
-    trialStrainRate = 0.0;
-	trialStress = 0.0;
-	trialTangent = 0.0;
-    return 0;
+  commitStrain = 0.0;
+  commitStrainRate = 0.0;
+  commitStress = 0.0;
+  commitTangent = 0.0;
+  trialStrain = 0.0;
+  trialStrainRate = 0.0;
+  trialStress = 0.0;
+  trialTangent = 0.0;
+  return 0;
 }
 
-// copy state
+
 UniaxialMaterial *
 JankowskiImpact::getCopy()
 {
@@ -257,72 +252,23 @@ JankowskiImpact::getCopy()
 	theCopy->trialStrainRate = trialStrainRate;
 	theCopy->trialStress = trialStress;
 	theCopy->trialTangent = trialTangent;
-    return theCopy;
+  return theCopy;
 }
 
-// send JankowskiImpact object
-int 
-JankowskiImpact::sendSelf(int cTag, Channel &theChannel)
-{
-  int res = 0;
-  static Vector data(14);
-  data(0)  = this->getTag();
-  data(1)  = Kh;
-  data(2)  = xi;
-  data(3)  = mEff;
-  data(4)  = gap;
-  data(5)  = n;
-  data(6)  = commitStrain;
-  data(7)  = commitStrainRate;
-  data(8)  = commitStress; 
-  data(9)  = commitTangent;
-  data(10)  = trialStrain;
-  data(11) = trialStrainRate;
-  data(12) = trialStress; 
-  data(13) = trialTangent;
-  res = theChannel.sendVector(this->getDbTag(), cTag, data);
-  if (res < 0) 
-    opserr << "JankowskiImpact::sendSelf() - failed to send data\n";
-  return res;
-}
 
-// receive JankowskiImpact object
-int 
-JankowskiImpact::recvSelf(int cTag, Channel &theChannel,
-			  FEM_ObjectBroker &theBroker)
-{
-  int res = 0;
-  static Vector data(14);
-  res = theChannel.recvVector(this->getDbTag(), cTag, data);
-  if (res < 0)
-    opserr << "JankowskiImpact::recvSelf() - failed to recv data\n";
-  else {
-    this->setTag((int)data(0));
-    Kh = data(1);
-    xi = data(2);
-    mEff = data(3);
-    gap = data(4);
-    n = data(5);
-    commitStrain = data(6);
-    commitStrainRate = data(7);
-    commitStress = data(8); 
-    commitTangent = data(9);
-    trialStrain = data(10);
-    trialStrainRate = data(11);
-    trialStress = data(12); 
-    trialTangent = data(13);
-  }
-  return res;
-}
 
-// print JankowskiImpact object properties
 void 
 JankowskiImpact::Print(OPS_Stream &s, int flag)
 {
-    s << "JankowskiImpact tag: " << this->getTag() << endln;
-    s << "  Kh: " << Kh << endln;
-    s << "  xi: " << xi << endln;
-	s << "  mEff: " << mEff << endln;
-	s << "  gap: " << gap << endln;
-    s << "  n: " << n << endln;
+  if (flag == OPS_PRINT_PRINTMODEL_JSON) {
+    this->UniaxialMaterial::Print(s,flag);
+  }
+  else {
+    s << "JankowskiImpact tag: " << this->getTag() << "\n";
+    s << "  Kh: " << Kh << "\n";
+    s << "  xi: " << xi << "\n";
+    s << "  mEff: " << mEff << "\n";
+    s << "  gap: " << gap << "\n";
+    s << "  n: " << n << "\n";
+  }
 }

@@ -20,11 +20,11 @@ class ResilienceMaterialHR : public UniaxialMaterial
  public:
   ResilienceMaterialHR(int tag, double  DY, double PY, double DPmax, double Pmax, double Ke,double Kd, double k);
   ~ResilienceMaterialHR();
-  const char *getClassType(void) const {return "ResilienceMaterialHR";};
+  const char *getClassType() const {return "ResilienceMaterialHR";}
   int setTrialStrain(double strain, double strainRate = 0.0); 
-  double getStrain(void);
-  double getStress(void);
-  double getTangent(void);
+  double getStrain();
+  double getStress();
+  double getTangent();
   double getInitialTangent(void);
   int commitState(void);
   int revertToLastCommit(void);    
@@ -32,8 +32,9 @@ class ResilienceMaterialHR : public UniaxialMaterial
   UniaxialMaterial *getCopy(void);
   int sendSelf(int commitTag, Channel &theChannel);  
   int recvSelf(int commitTag, Channel &theChannel, FEM_ObjectBroker &theBroker);    
-  void Print(OPS_Stream &s, int flag =0);
+  void Print(OPS_Stream &s, int flag);
   int determineState();
+
  private:
   double strain;   // trial strain
   double stress;   // trial stress
