@@ -80,7 +80,6 @@ extern OPS_Routine OPS_HystereticMaterial;
 extern OPS_Routine OPS_HystereticPoly;
 extern OPS_Routine OPS_HystereticAsym;
 extern OPS_Routine OPS_HystereticSmooth;
-extern OPS_Routine OPS_HystereticSMMaterial;
 extern OPS_Routine OPS_IMKBilin;
 extern OPS_Routine OPS_IMKPeakOriented;
 extern OPS_Routine OPS_IMKPinching;
@@ -136,7 +135,7 @@ extern Tcl_CmdProc Create_OOHystereticMaterial;
 
 #if 0
 const char** DeprecatedUniaxialMaterials {
-  {"Bilin02", "This material is superceded by \"IMKBilin\" and \"HystereticSM\""},
+  {"Bilin02", "This material is superceded by \"IMKBilin\""},
   {"CFSSSWP", ""},
   {"CFSWSWP", ""},
   {"APDVFD",  ""},
@@ -462,7 +461,6 @@ UniaxialLibrary {
     {"Hysteretic",             dispatch<OPS_HystereticMaterial>        },
     {"HystereticAsym",         dispatch<OPS_HystereticAsym>            },
     {"HystereticSmooth",       dispatch<OPS_HystereticSmooth>          },
-    {"HystereticSMMaterial",   dispatch<OPS_HystereticSMMaterial>      },
 
     {"ElasticPPGap",           dispatch<OPS_EPPGapMaterial>            },
 
