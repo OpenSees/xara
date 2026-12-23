@@ -1,7 +1,7 @@
 //===----------------------------------------------------------------------===//
 //
 //                                   xara
-//                              https://xara.so
+//                             https://xara.dev
 //
 //===----------------------------------------------------------------------===//
 //
@@ -88,8 +88,6 @@
 
 class Vector;
 class Matrix;
-class Channel;
-class FEM_ObjectBroker;
 class OPS_Stream;
 //
 namespace OpenSees {
@@ -119,7 +117,7 @@ public:
   NDMaterial *getCopy(const char *type) override;
 
   int getOrder() const override { return 6; }
-  double getRho() override { return density_; }
+  double getRho() override { return m_data.density; }
 
   // State setting
   int setTrialStrain (const Vector &v) override;
@@ -137,16 +135,25 @@ public:
   int revertToLastCommit() override;
   int revertToStart() override;
 
+  int setParameter(const char **argv, int argc, Parameter &) final;
+  int getParameter(MaterialParameters, double&) const final;
+  int updateParameter(int parameterID, Information &) final;
+  int activateParameter(int paramID) final;
+
   // TaggedObject interface
   void Print(OPS_Stream &s, int flag) override;
 
 private:
   // Parameters
-  double E, nu, Fy, G;
-  // Mass density
-  double density_;
+  struct {
+    double E;
+    double nu;
+    double density;
+    double Fy;
+    double Hiso;
+  } m_data;
   // Isotropic hardening
-  double Q_[2], b_[2], Hiso_;
+  double Q_[2], b_[2];
   // Kinematic hardening
   std::vector<double> Ck_, gammak_;
   // Solver control
@@ -172,6 +179,8 @@ private:
     double Ehst;                   // hysteretic energy
   } past, pres;
   std::vector<double> wk_;
+  
+  int parameterID = 0;
 
 private:
   // Core update
@@ -225,7 +234,6 @@ private:
   //
   // Hardening Models (TODO: these need refactoring and organizing)
   //
-
 
   // Nonlinear Chaboche kinematic hardening
   struct Kinematic {
@@ -367,7 +375,6 @@ private:
             break;
         }
         //
-        // VectorND<6> Px = P * past.sig_b[i];
         const VectorND<6> Px = Voigt::ReduceVector(past.sig_b[i]);
         
         static constexpr double cc = -mises_rate;
@@ -411,7 +418,7 @@ private:
                     double dep
     ) noexcept {
       double mises_strain = past.mises_strain + dep;
-      double H = m.Hiso_;
+      double H = m.m_data.Hiso;
       for (int i=0;i<2;i++) {
         if (m.Q_[i] != 0.0 && m.b_[i] != 0.0)
           H += m.Q_[i]*m.b_[i]*std::exp(-m.b_[i]*mises_strain);
@@ -422,13 +429,15 @@ private:
     static inline double Y(const NonlinearJ2& m,
                     const NonlinearJ2::State &past,
                     double dep) noexcept {
+      const double Hiso = m.m_data.Hiso;
+      const double Fy   = m.m_data.Fy;
       double mises_strain = past.mises_strain + dep;
-      double Fy = m.Fy + m.Hiso_*mises_strain;
+      double r = Fy + Hiso*mises_strain;
       for (int i=0;i<2;i++) {
         if (m.Q_[i] != 0.0 && m.b_[i] != 0.0)
-          Fy += m.Q_[i]*(1.0 - std::exp(-m.b_[i] * mises_strain));
+          r += m.Q_[i]*(1.0 - std::exp(-m.b_[i] * mises_strain));
       }
-      return Fy;
+      return r;
     }
 
     static inline void update(const NonlinearJ2& m,
