@@ -17,37 +17,31 @@
 **   Filip C. Filippou (filippou@ce.berkeley.edu)                     **
 **                                                                    **
 ** ****************************************************************** */
-                                                                        
-// $Revision: 1.1 $
-// $Date: 2006-12-13 18:17:37 $
-// $Source: /usr/local/cvs/OpenSees/SRC/domain/domain/ParameterIter.h,v $
-
+//===--------------------------------------------------------------===//
+//
+// Copyright (c) 2026, OpenSees/Xara Developers
+//
+// Xara modifications are licensed under BSD-2-Clause; see LICENSE.txt.
+// Inherited OpenSees material remains subject to its applicable terms.
+// The OpenSees COPYRIGHT file referenced above is provided in this
+// repository as about/OPENSEES_COPYRIGHT.
+//
+//===--------------------------------------------------------------===//
+//
 // Description: This file contains the class definition for ParameterIter.
 // ParameterIter is an abstract base class. An ParameterIter is an iter for 
 // returning the elements of an object of class  Domain. ParameterIters 
 // must be written for each subclass of Domain (this is done for 
 // efficiency reasons), hence the abstract base class.
 
-#ifndef ParameterIter_h
-#define ParameterIter_h
-
+#pragma once
 class Parameter;
 
 class ParameterIter
 {
-  public:
-    ParameterIter() {};
-    virtual ~ParameterIter() {};
+public:
+  ParameterIter() {};
+  virtual ~ParameterIter() {};
 
-    virtual Parameter *operator()(void) =0;
-
-  private:
-
+  virtual Parameter *operator()(void) =0;
 };
-
-#endif
-
-
-
-
-
