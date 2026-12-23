@@ -7,6 +7,7 @@
 #SRC/quadrature/**  linguist-vendored
 SRC/reliability/** linguist-vendored
 SRC/tagged/** linguist-vendored
+SRC/vendor/** linguist-vendored
 SRC/threads/** linguist-vendored
 SRC/actor/** linguist-vendored
 SRC/handler/**  linguist-vendored
@@ -15,10 +16,8 @@ SRC/recorder/** linguist-vendored
 SRC/database/** linguist-vendored
 SRC/material/ucsd/** linguist-vendored
 SRC/material/uniaxial/** linguist-vendored
-SRC/material/Plane/** linguist-vendored
-SRC/material/Solid/** linguist-vendored
 SRC/mpm/linear_solvers/** linguist-vendored
-win32/** linguist-vendored
+
 
 SRC/element/adapter/**     linguist-vendored
 SRC/element/Other/**     linguist-vendored
