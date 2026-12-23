@@ -7,10 +7,10 @@
 
 
 add_library(OpenSeesRT SHARED)
-add_library(XaraSharedMP SHARED)
+add_library(XaraSharedMP SHARED EXCLUDE_FROM_ALL)
 
 add_library(XaraStaticRT STATIC)
-add_library(XaraStaticMP STATIC)
+add_library(XaraStaticMP STATIC EXCLUDE_FROM_ALL)
 
 add_library(Xara_Parallel INTERFACE)
 
@@ -76,6 +76,7 @@ PRIVATE
   G3 
   # Xara::FastMath commented for git push
   Xara_InterpreterCore
+  Xara_Parsing
   ${TCL_STUB_LIBRARY}
 )
 
@@ -91,6 +92,7 @@ PUBLIC
   G3 
   # Xara::FastMath commented for git push
   Xara_InterpreterCore
+  Xara_Parsing
 )
 
 
@@ -107,10 +109,11 @@ PUBLIC
   G3 
   # Xara::FastMath commented for git push
   Xara_InterpreterCore
+  Xara_Parsing
 )
 
 target_link_libraries(XaraSharedMP
-PUBLIC 
+PUBLIC
   OPS_Renderer 
   OPS_Algorithm
   OPS_Parallel
@@ -122,8 +125,33 @@ PUBLIC
   G3
   # Xara::FastMath commented for git push
   Xara_InterpreterCore
+  Xara_Parsing
 )
 
+
+if (TARGET OPS_Mumps_Sequential)
+  target_link_libraries(OpenSeesRT PRIVATE
+    OPS_Mumps_Sequential
+  )
+
+  target_link_libraries(XaraStaticRT PUBLIC
+    OPS_Mumps_Sequential
+  )
+endif()
+
+if (TARGET OPS_Mumps_Parallel)
+  target_link_libraries(XaraSharedMP PRIVATE
+    OPS_Mumps_Parallel
+  )
+
+  target_link_libraries(XaraStaticMP PUBLIC
+    OPS_Mumps_Parallel
+  )
+endif()
+
+#
+# Python
+#
 # find_package(pybind11 CONFIG QUIET)
 
 # if(pybind11_FOUND)

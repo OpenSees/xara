@@ -29,19 +29,19 @@ target_link_libraries(OPS_Analysis
 target_include_directories(OPS_Analysis
   PUBLIC 
   criteria
-  integragor
+  integrator
   model
 )
 target_include_directories(OPS_Algorithm
   PUBLIC 
   criteria
-  integragor
+  integrator
   model
 )
 target_include_directories(OPS_ConvergenceTest
   PUBLIC 
   criteria
-  integragor
+  integrator
   model
   algorithm/equiSolnAlgo
 )

@@ -46,10 +46,10 @@ Vector **Element::theVectors1;
 Vector **Element::theVectors2; 
 int  Element::numMatrices(0);
 
-// Element(int tag, int noExtNodes);
-//         constructor that takes the element's unique tag and the number
-//        of external nodes for the element.
-
+//
+// Constructor that takes the element's unique tag and the number
+// of external nodes for the element.
+//
 Element::Element(int tag, int cTag) 
   : TaggedObject(tag)
   , MovableObject(cTag)
@@ -435,7 +435,7 @@ Element::isSubdomain()
 Response*
 Element::setResponse(const char **argv, int argc, OPS_Stream &output)
 {
-  Response *theResponse = 0;
+  Response *theResponse = nullptr;
 
   output.tag("ElementOutput");
   output.attr("eleType",this->getClassType());
@@ -497,31 +497,33 @@ Element::setResponse(const char **argv, int argc, OPS_Stream &output)
 }
 
 int
-Element::getResponse(int responseID, Information &eleInfo)
+Element::getResponse(int responseID, Information &info)
 {
   switch (responseID) {
   case 111111: // global forces
-    return eleInfo.setVector(this->getResistingForce());
+    return info.setVector(this->getResistingForce());
   case 222222:
-    return eleInfo.setVector(this->getRayleighDampingForces());
+    return info.setVector(this->getRayleighDampingForces());
   case 333333:
-    return eleInfo.setVector(this->getResistingForceIncInertia());
+    return info.setVector(this->getResistingForceIncInertia());
   case 444444:
-    return eleInfo.setVector(this->getResistingForceIncInertia()-this->getRayleighDampingForces()-this->getResistingForce());
+    return info.setVector(this->getResistingForceIncInertia()-this->getRayleighDampingForces()-this->getResistingForce());
 
   default:
     return -1;
   }
 }
 
+//
+// Sensitivity
+//
 int
 Element::getResponseSensitivity(int responseID, int gradIndex,
-                                Information &eleInfo)
+                                Information &info)
 {
   return -1;
 }
 
-// AddingSensitivity:BEGIN //////////////////////////////////////////
 const Vector &
 Element::getResistingForceSensitivity(int gradIndex)
 {
@@ -555,7 +557,6 @@ Element::getTangentStiffSensitivity(int gradIndex)
 }
 
 const Matrix &
-
 Element::getInitialStiffSensitivity(int gradIndex)
 {
   if (index == -1) {
@@ -609,18 +610,14 @@ Element::getMassSensitivity(int gradIndex)
 int
 Element::commitSensitivity(int gradIndex, int numGrads)
 {
-        return -1;
+  return -1;
 }
 
 int
 Element::addInertiaLoadSensitivityToUnbalance(const Vector &accel, bool tag)
 {
-        return -1;
+  return -1;
 }
-
-
-
-// AddingSensitivity:END ///////////////////////////////////////////
 
 
 const Matrix &
@@ -651,6 +648,9 @@ Element::getDampSensitivity(int gradIndex)
 }
 
 
+//
+// Reactions
+//
 int 
 Element::addResistingForceToNodalReaction(int flag) 
 {
@@ -696,7 +696,8 @@ Element::addResistingForceToNodalReaction(int flag)
   return result;
 }
 
-double Element::getCharacteristicLength(void)
+double
+Element::getCharacteristicLength()
 {
   int numNodes = this->getNumExternalNodes();
   Node **theNodes = this->getNodePtrs();
@@ -728,7 +729,8 @@ double Element::getCharacteristicLength(void)
 
 
 int 
-Element::storePreviousK(int numK) {
+Element::storePreviousK(int numK) 
+{
 
   //
   // set up pointer to matrices and create matrices
@@ -769,9 +771,10 @@ Element::storePreviousK(int numK) {
 }
 
 const Matrix *
-Element::getPreviousK(int num) {
+Element::getPreviousK(int num) 
+{
   if (num < numPreviousK)
     return previousK[num];
   else
-    return 0;
+    return nullptr;
 }

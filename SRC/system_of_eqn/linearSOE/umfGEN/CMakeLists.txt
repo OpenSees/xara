@@ -16,6 +16,7 @@ target_sources(OPS_SysOfEqn
     UmfpackGenLinSolver.cpp
     SparseGenCSC.cpp
     UmfpackSolver02.cpp
+    UmfpackSOE03.cpp
   PUBLIC
     SparseGenCSC.h
     UmfpackSolver02.h
