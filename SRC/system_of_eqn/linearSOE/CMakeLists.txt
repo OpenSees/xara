@@ -4,16 +4,19 @@
 #                Pacific Earthquake Engineering Research Center
 #
 #==============================================================================
+target_link_libraries(OPS_SysOfEqn PRIVATE OPS_Actor)
 
 target_sources(OPS_SysOfEqn
   PRIVATE
     DomainSolver.cpp
     LinearSOE.cpp
+    SparseAssemblyCSC.cpp
     LinearSOESolver.cpp
     WoodburyUpdate.cpp
   PUBLIC
     DomainSolver.h
     LinearSOE.h
+    SparseAssemblyCSC.h
     LinearSOESolver.h
 )
 
@@ -30,7 +33,7 @@ add_subdirectory(umfGEN)
 add_subdirectory(profileSPD)
 #add_subdirectory(cg)
 #add_subdirectory(petsc)
-#add_subdirectory(mumps)
+add_subdirectory(mumps)
 add_subdirectory(itpack)
 #add_subdirectory(pardiso)
 

@@ -1,10 +1,17 @@
-#==============================================================================
-# 
-#        OpenSees -- Open System For Earthquake Engineering Simulation
-#                Pacific Earthquake Engineering Research Center
+#===----------------------------------------------------------------------===//
 #
-#==============================================================================
-
+#                                   xara
+#                              https://xara.so
+#
+#===----------------------------------------------------------------------===//
+#
+# Copyright (c) 2026, OpenSees/Xara Developers
+# All rights reserved.  No warranty, explicit or implicit, is provided.
+#
+# This source code is licensed under the BSD 2-Clause License.
+# See LICENSE file or https://opensource.org/licenses/BSD-2-Clause
+#
+#===----------------------------------------------------------------------===//
 target_link_libraries(OPS_Material
   PRIVATE OPS_Domain OPS_Logging Xara::FastMath
   PUBLIC OPS_Recorder
@@ -50,6 +57,8 @@ add_subdirectory(Frame)
 #add_subdirectory(Shell)
 add_subdirectory(damage)
 add_subdirectory(uniaxial)
+add_subdirectory(multiyield)
+add_subdirectory(bounding)
 add_subdirectory(section)
 add_subdirectory(elastic)
 add_subdirectory(plastic)
