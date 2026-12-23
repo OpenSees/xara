@@ -29,7 +29,7 @@ class ForceDeltaFrame3d : public BasicFrame3d, public FiniteElement<2, 3, 6>
 {
 public:
   ForceDeltaFrame3d(int tag, 
-               std::array<int,2>& nodes,
+               const std::array<int,2>& nodes,
                std::vector<FrameSection*>& sec,
                BeamIntegration&  stencil,
                FrameTransformBuilder &, 

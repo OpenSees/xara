@@ -60,8 +60,6 @@
 #include <ForceDeltaFrame3d.h>
 #include <interpolate/cbdi.h>
 #include <Domain.h>
-#include <Channel.h>
-#include <FEM_ObjectBroker.h>
 
 #include <ElementResponse.h>
 #include <BeamIntegration.h>
@@ -117,7 +115,7 @@ void getHgp(double xi[], MatT& H)
 
 template<int NIP, int nsr>
 ForceDeltaFrame3d<NIP,nsr>::ForceDeltaFrame3d(int tag, 
-                           std::array<int,2>& nodes,
+                           const std::array<int,2>& nodes,
                            std::vector<FrameSection*>& sections,
                            BeamIntegration& bi, 
                            FrameTransformBuilder &tb, 
