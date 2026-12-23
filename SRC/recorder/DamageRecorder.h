@@ -62,7 +62,7 @@ class DamageRecorder: public Recorder
     int record(int commitTag, double timeStamp);
     int playback(int commitTag);
 
-    int restart(void);    
+    int restart();
     int flush();
     
   private:	

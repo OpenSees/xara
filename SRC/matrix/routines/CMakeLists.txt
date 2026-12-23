@@ -12,6 +12,7 @@ target_sources(OPS_Matrix
     invGL4.c
     invGL5.c
     invGL6.c
+    poly34.cpp
   PUBLIC
     cmx.h
 )
