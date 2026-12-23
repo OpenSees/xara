@@ -1,4 +1,16 @@
-
+//===----------------------------------------------------------------------===//
+//
+//                                   xara
+//                             https://xara.dev
+//
+//===----------------------------------------------------------------------===//
+//
+// Copyright (c) 2025, OpenSees/Xara Developers
+// All rights reserved.  No warranty, explicit or implicit, is provided.
+//
+// SPDX-License-Identifier: BSD-2-Clause
+//
+//===----------------------------------------------------------------------===//
 // Note to developers:
 // opserr should be reserved for user-facing error messages. 
 // Use assert() for internal errors.
