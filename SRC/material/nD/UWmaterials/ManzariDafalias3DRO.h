@@ -21,19 +21,13 @@
 // Created: Pedro Arduino, UW, 11.2011
 //
 // Description: This file contains the class definition for ManzariDafalias3DRO.
-#ifndef ManzariDafalias3DRO_h
-#define ManzariDafalias3DRO_h
-
-
-#include <stdio.h> 
-#include <stdlib.h> 
-#include <math.h> 
+#pragma once
 
 #include "ManzariDafaliasRO.h"
 
 class ManzariDafalias3DRO : public ManzariDafaliasRO
 {
-  public : 
+public:
 
   //full constructor
   ManzariDafalias3DRO(int tag, double G0, double nu, double B, double a1, double gamma1, double e_init, double Mc, double c, 
@@ -47,9 +41,9 @@ class ManzariDafalias3DRO : public ManzariDafaliasRO
   //destructor
   ~ManzariDafalias3DRO();
 
-  NDMaterial *getCopy(void);
-  const char *getType(void) const;
-  int getOrder(void) const;
+  NDMaterial *getCopy();
+  const char *getType() const;
+  int getOrder() const;
 
   int setTrialStrain(const Vector &strain_from_element);
 
@@ -65,14 +59,11 @@ class ManzariDafalias3DRO : public ManzariDafaliasRO
   const Matrix& getInitialTangent();
 
   //send back the state parameters
-  const Vector getState();
+  const Vector getState() const;
 
-  private :
+private:
 
   static Vector mSigma_M  ; // mSigma with continuum mechanic sign convention
   static Vector mEpsilon_M; // mEpsilon with continuum mechanic sign convention
 
 };
-
-
-#endif

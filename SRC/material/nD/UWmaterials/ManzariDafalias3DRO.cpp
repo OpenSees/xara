@@ -23,6 +23,8 @@
 // Description: This file contains the implementation of the ManzariDafalias3DRO class.
 
 #include "ManzariDafalias3DRO.h"
+#include <stdlib.h> 
+#include <math.h> 
 
 Vector ManzariDafalias3DRO::mEpsilon_M(6);
 Vector ManzariDafalias3DRO::mSigma_M(6);
@@ -62,14 +64,14 @@ ManzariDafalias3DRO::getCopy()
 const char* 
 ManzariDafalias3DRO::getType() const 
 {
-    return "ThreeDimensional";
+  return "ThreeDimensional";
 }
 
 // send back order of strain
 int 
 ManzariDafalias3DRO::getOrder() const 
 { 
-    return 6; 
+  return 6; 
 } 
 
 // get the strain and integrate plasticity equations
@@ -87,7 +89,7 @@ ManzariDafalias3DRO::setTrialStrain(const Vector &strain_from_element)
 int 
 ManzariDafalias3DRO::setTrialStrain(const Vector &v, const Vector &r)
 {
-    return this->setTrialStrain(v);
+  return this->setTrialStrain(v);
 }
 
 // send back the strain
@@ -133,7 +135,7 @@ ManzariDafalias3DRO::getInitialTangent()
 
 //send back the state parameters
 const Vector 
-ManzariDafalias3DRO::getState()
+ManzariDafalias3DRO::getState() const
  {
 	 Vector result(26);
 	 result.Assemble(mEpsilonE,0,1.0);

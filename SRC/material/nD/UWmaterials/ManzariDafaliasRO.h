@@ -22,13 +22,7 @@
 //			May 2013, University of Washington
                                                                       
 // Description: This file contains the implementation for the ManzariDafaliasRO class.
-
-#ifndef ManzariDafaliasRO_h
-#define ManzariDafaliasRO_h
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <math.h>
+#pragma once
 
 #include <NDMaterial.h>
 #include <Matrix.h>
@@ -38,8 +32,6 @@
 //#include <MaterialResponse.h>
 #include <Parameter.h>
 
-#include <Channel.h>
-#include <FEM_ObjectBroker.h>
 #include <string.h>
 
 #include "ManzariDafalias.h"
@@ -47,12 +39,15 @@
 
 class ManzariDafaliasRO : public ManzariDafalias
 {
-  public:
+public:
 
     // full constructor
-    ManzariDafaliasRO(int tag, int classTag, double G0, double nu, double B, double a1, double gamma1, double e_init, double Mc, double c, 
+    ManzariDafaliasRO(int tag, int classTag,
+		            double G0, double nu, double B, double a1, double gamma1, double e_init, double Mc, double c, 
 					double lambda_c, double e0, double ksi, double P_atm, double m, double h0, double ch, double nb, double A0, double nd, 
-					double z_max, double cz, double mDen, double kappa = 2.0, int integrationScheme = 2, int tangentType = 2, int JacoType = 1, 
+					double z_max, double cz, double mDen,
+					double kappa = 2.0,
+					int integrationScheme = 2, int tangentType = 2, int JacoType = 1, 
 					double TolF = 1.0e-7, double TolR = 1.0e-7);
     // null constructor
     ManzariDafaliasRO();
@@ -62,18 +57,16 @@ class ManzariDafaliasRO : public ManzariDafalias
     NDMaterial *getCopy(const char *type);
 
 	void integrate();
-    int commitState(void);
+    int commitState();
 
-    NDMaterial *getCopy(void);
-    const char *getType(void) const;
-	int			getOrder (void) const;
+    NDMaterial *getCopy();
+    const char *getType() const;
+	int			getOrder() const;
 
-    int sendSelf(int commitTag, Channel &theChannel);  
-    int recvSelf(int commitTag, Channel &theChannel, FEM_ObjectBroker &theBroker); 
 
-    void Print(OPS_Stream &s, int flag =0);
-	
-  protected:
+    void Print(OPS_Stream &s, int flag);
+
+protected:
 
 	double m_B;
 	double m_a1;
@@ -88,12 +81,11 @@ class ManzariDafaliasRO : public ManzariDafalias
 	double mEta1;		// eta1 Ramber-Osgood parameter
 	bool   mIsFirstShear; // boolean to determine if it's first shearing
 
-	//Member Functions specific for ManzariDafaliasRO model
+	// Member Functions specific for ManzariDafaliasRO model
 	void	initialize();
-	void	GetElasticModuli(const Vector& sigma, const double& en, const double& en1,
+	void	GetElasticModuli(const Vector& sigma, double en, double en1,
 				const Vector& nEStrain, const Vector& cEStrain, double &K, 
 				double &G);
-	void	GetElasticModuli(const Vector& sigma, const double& en, double &K, double &G);
+	void	GetElasticModuli(const Vector& sigma, double en, double &K, double &G);
 };
 
-#endif

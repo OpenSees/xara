@@ -22,13 +22,18 @@
 //			Nov 2014, University of Washington
 //
 // Description: This file contains the implementation for the ManzariDafaliasRO class.
-
+// Uses Ramberg-Osgood model?
+//
+//
 #include <ManzariDafaliasRO.h>
 #include <ManzariDafalias3DRO.h>
 #include <ManzariDafaliasPlaneStrainRO.h>
 #include <MaterialResponse.h>
 
 #include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
 
 #if defined(_WIN32) || defined(_WIN64)
 #include <algorithm>
@@ -91,11 +96,6 @@ void * OPS_ADD_RUNTIME_VPV(OPS_ManzariDafaliasMaterialRO)
 					     dData[6] , dData[7] , dData[8] , dData[9] , dData[10], dData[11], dData[12], dData[13], 
 						 dData[14], dData[15], dData[16], dData[17], dData[18], dData[19], dData[20], 
 					     oData[0],(int)oData[1], (int)oData[2], (int)oData[3], oData[4], oData[5]);
-
-  
-  if (theMaterial == 0) {
-    opserr << "WARNING ran out of memory for nDMaterial ManzariDafaliasRO material with tag: " << tag << endln;
-  }
 
   return theMaterial;
 }
@@ -160,8 +160,8 @@ ManzariDafaliasRO::integrate()
 	double chi_e, chi_en;
 	Vector devEps(6), devEps_n(6);
 	//
-	devEps		= GetDevPart(mEpsilon);
-	devEps_n	= GetDevPart(mEpsilon_n);
+	GetDevPart(devEps, mEpsilon);
+	GetDevPart(devEps_n, mEpsilon_n);
 	chi_e		= sqrt(0.5 * DoubleDot2_2_Cov(devEps   - mDevEpsSR, devEps   - mDevEpsSR));
 	chi_en		= sqrt(0.5 * DoubleDot2_2_Cov(devEps_n - mDevEpsSR, devEps_n - mDevEpsSR));
 	if (mIsFirstShear && fabs(chi_e - chi_en) < 1.0e-10) { // This is required in case of consolidation (mEta1 should be updated)
@@ -175,7 +175,7 @@ ManzariDafaliasRO::integrate()
 		mSigmaSR  = mSigma_n;
 
 		//mSigmaSR(3) = mSigmaSR(4) = mSigmaSR(5) -= 0.1;
-		mDevEpsSR = GetDevPart(mEpsilon_n);
+		GetDevPart(mDevEpsSR, mEpsilon_n);
 		double pSR = one3 * GetTrace(mSigmaSR);
 		double GmaxSR  = m_B * m_P_atm / (0.3 + 0.7 * mVoidRatio*mVoidRatio) * sqrt(pSR / m_P_atm);
 		mEta1 = m_a1 * GmaxSR * m_gamma1 / pSR;
@@ -186,13 +186,13 @@ ManzariDafaliasRO::integrate()
 }
 
 int 
-ManzariDafaliasRO::commitState(void)
+ManzariDafaliasRO::commitState()
 {
 	double chi_e, chi_en;
     Vector devEps(6), devEps_n(6);
     
-    devEps          = GetDevPart(mEpsilon);
-    devEps_n        = GetDevPart(mEpsilon_n);
+    GetDevPart(devEps, mEpsilon);
+    GetDevPart(devEps_n, mEpsilon_n);
     chi_e           = sqrt(0.5 * DoubleDot2_2_Cov(devEps   - mDevEpsSR, devEps   - mDevEpsSR));
     chi_en          = sqrt(0.5 * DoubleDot2_2_Cov(devEps_n - mDevEpsSR, devEps_n - mDevEpsSR));
 
@@ -205,7 +205,7 @@ ManzariDafaliasRO::commitState(void)
 }
 
 NDMaterial*
-ManzariDafaliasRO::getCopy (void)
+ManzariDafaliasRO::getCopy()
 {
 	opserr << "ManzariDafaliasRO::getCopy -- subclass responsibility\n"; 
   	exit(-1);
@@ -213,7 +213,7 @@ ManzariDafaliasRO::getCopy (void)
 }
 
 const char*
-ManzariDafaliasRO::getType (void) const
+ManzariDafaliasRO::getType() const
 {
     opserr << "ManzariDafaliasRO::getType -- subclass responsibility\n";
     exit(-1);
@@ -221,25 +221,13 @@ ManzariDafaliasRO::getType (void) const
 }
 
 int
-ManzariDafaliasRO::getOrder (void) const
+ManzariDafaliasRO::getOrder() const
 {
     opserr << "ManzariDafaliasRO::getOrder -- subclass responsibility\n";
     exit(-1);
     return 0;
 }
 
-int
-ManzariDafaliasRO::sendSelf(int commitTag, Channel &theChannel)
-{
-    return 0;
-}
-
-int 
-ManzariDafaliasRO::recvSelf(int commitTag, Channel &theChannel, 
-                                         FEM_ObjectBroker &theBroker)    
-{
-    return 0;
-}
 
 void ManzariDafaliasRO::Print(OPS_Stream &s, int flag )
 {
@@ -260,14 +248,14 @@ ManzariDafaliasRO::initialize()
 
 	// calculate initial stiffness parameters
 	GetElasticModuli(mSigma_n,mVoidRatio,mK,mG);
-	mCe = GetStiffness(mK,mG);
+	GetStiffness(mCe, mK,mG);
 	mCep = mCe;
 	mCep_Consistent = mCe;
 }
 /*************************************************************/
 // GetElasticModuli() ---------------------------------------------
 void
-ManzariDafaliasRO::GetElasticModuli(const Vector& sigma, const double& en, const double& en1, const Vector& nEStrain, 
+ManzariDafaliasRO::GetElasticModuli(const Vector& sigma, double en, double en1, const Vector& nEStrain, 
 				const Vector& cEStrain, double &K, double &G)
 // Calculates G, K
 {
@@ -276,11 +264,11 @@ ManzariDafaliasRO::GetElasticModuli(const Vector& sigma, const double& en, const
 
 	p = one3 * GetTrace(sigma);
 	p = (p <= m_Pmin) ? m_Pmin : p;
-	r = GetDevPart(sigma) / p;
+	GetDevPart(r, sigma); r /= p;
 
 	pSR = one3 * GetTrace(mSigmaSR);
 	pSR = (pSR <= m_Pmin) ? m_Pmin : pSR;
-	rSR = GetDevPart(mSigmaSR) / pSR;
+	GetDevPart(rSR, mSigmaSR); rSR /= pSR;
 
 	Gmax = m_B * m_P_atm / (0.3 + 0.7 * en * en) * sqrt(p / m_P_atm);
 	if (mElastFlag == 0) {
@@ -303,7 +291,7 @@ ManzariDafaliasRO::GetElasticModuli(const Vector& sigma, const double& en, const
 /*************************************************************/
 // GetElasticModuli() ---------------------------------------------
 void
-ManzariDafaliasRO::GetElasticModuli(const Vector& sigma, const double& en, double &K, double &G)
+ManzariDafaliasRO::GetElasticModuli(const Vector& sigma, double en, double &K, double &G)
 // Calculates G, K
 {
 	double p, pSR, Gmax, T, temp;
@@ -311,11 +299,11 @@ ManzariDafaliasRO::GetElasticModuli(const Vector& sigma, const double& en, doubl
 
 	p = one3 * GetTrace(sigma);
 	p = (p <= m_Pmin) ? m_Pmin : p;
-	r = GetDevPart(sigma) / p;
+	GetDevPart(r, sigma); r /= p;
 
 	pSR = one3 * GetTrace(mSigmaSR);
 	pSR = (pSR <= m_Pmin) ? m_Pmin : pSR;
-	rSR = GetDevPart(mSigmaSR) / pSR;
+	GetDevPart(rSR, mSigmaSR); rSR /= pSR;
 
 	Gmax = m_B * m_P_atm / (0.3 + 0.7 * en * en) * sqrt(p / m_P_atm);
 	if (mElastFlag == 0) {

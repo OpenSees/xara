@@ -23,6 +23,9 @@
 // Description: This file contains the implementation of the ManzariDafaliasPlaneStrainRO class.
 
 #include "ManzariDafaliasPlaneStrainRO.h"
+#include <stdio.h> 
+#include <stdlib.h> 
+#include <math.h> 
 
 Vector ManzariDafaliasPlaneStrainRO::mEpsilon_M(3);
 Vector ManzariDafaliasPlaneStrainRO::mSigma_M(3);
@@ -173,7 +176,7 @@ ManzariDafaliasPlaneStrainRO::getInitialTangent()
 
 //send back the state parameters
 const Vector 
-ManzariDafaliasPlaneStrainRO::getState()
+ManzariDafaliasPlaneStrainRO::getState() const
  {
 	 Vector result(26);
 	 result.Assemble(mEpsilonE,0,1.0);

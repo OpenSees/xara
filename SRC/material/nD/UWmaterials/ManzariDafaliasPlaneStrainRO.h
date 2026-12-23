@@ -22,12 +22,7 @@
 //
 // Description: This file contains the class definition for ManzariDafaliasPlaneStrainRO.
 
-#ifndef ManzariDafaliasPSRO_h
-#define ManzariDafaliasPSRO_h
-
-#include <stdio.h> 
-#include <stdlib.h> 
-#include <math.h> 
+#pragma once
 
 #include <NDMaterial.h>
 #include <Vector.h>
@@ -37,7 +32,7 @@
 
 class ManzariDafaliasPlaneStrainRO : public ManzariDafaliasRO
 {
-  public : 
+public:
 
   //full constructor
   ManzariDafaliasPlaneStrainRO(int tag, double G0, double nu, double B, double a1, double gamma1, double e_init, double Mc, double c, 
@@ -68,9 +63,9 @@ class ManzariDafaliasPlaneStrainRO : public ManzariDafaliasRO
   const Matrix& getInitialTangent();
   
   //send back the state parameters
-  const Vector  getState();
+  const Vector  getState() const;
 
-  private :
+private:
 
   // static vectors and matrices
   static Vector mSigma_M  ; // mSigma with continuum mechanic sign convention
@@ -80,5 +75,3 @@ class ManzariDafaliasPlaneStrainRO : public ManzariDafaliasRO
   static Matrix mTangent_init;
 
 };
-
-#endif

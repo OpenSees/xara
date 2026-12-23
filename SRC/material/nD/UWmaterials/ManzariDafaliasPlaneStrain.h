@@ -22,12 +22,7 @@
 //
 // Description: This file contains the class definition for ManzariDafaliasPlaneStrain.
 
-#ifndef ManzariDafaliasPS_h
-#define ManzariDafaliasPS_h
-
-#include <stdio.h> 
-#include <stdlib.h> 
-#include <math.h> 
+#pragma once
 
 #include <NDMaterial.h>
 #include <Vector.h>
@@ -37,7 +32,7 @@
 
 class ManzariDafaliasPlaneStrain : public ManzariDafalias
 {
-  public : 
+public:
 
   //full constructor
   ManzariDafaliasPlaneStrain(int tag, double G0, double nu, double e_init, double Mc, double c, double lambda_c, double e0, double ksi,
@@ -49,9 +44,9 @@ class ManzariDafaliasPlaneStrain : public ManzariDafalias
   //destructor
   ~ManzariDafaliasPlaneStrain();
 
-  NDMaterial *getCopy(void);
-  const char *getType(void) const;
-  int getOrder(void) const;
+  NDMaterial *getCopy();
+  const char *getType() const;
+  int getOrder() const;
 
   int setTrialStrain(const Vector &strain_from_element);
 
@@ -67,9 +62,9 @@ class ManzariDafaliasPlaneStrain : public ManzariDafalias
   const Matrix& getInitialTangent();
   
   //send back the state parameters
-  const Vector  getState();
+  const Vector  getState() const;
 
-  private :
+private:
 
   // static vectors and matrices
   static Vector mSigma_M  ; // mSigma with continuum mechanic sign convention
@@ -79,5 +74,3 @@ class ManzariDafaliasPlaneStrain : public ManzariDafalias
   static Matrix mTangent_init;
 
 };
-
-#endif

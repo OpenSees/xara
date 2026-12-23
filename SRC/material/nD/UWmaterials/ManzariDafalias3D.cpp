@@ -24,6 +24,64 @@
 
 #include "ManzariDafalias3D.h"
 
+#include <elementAPI.h>
+void * OPS_ADD_RUNTIME_VPV(OPS_ManzariDafaliasMaterial)
+{
+  static int numManzariDafaliasMaterials = 0;
+  if (numManzariDafaliasMaterials == 0) 
+    opslog << "ManzariDafalias nDmaterial - Written: A.Ghofrani, P.Arduino, U.Washington\n";					
+	numManzariDafaliasMaterials++;		
+
+  NDMaterial *theMaterial = 0;
+
+  int numArgs = OPS_GetNumRemainingInputArgs();
+
+  if (numArgs < 19) {
+    opserr << "Want: nDMaterial ManzariDafalias tag? G0? nu? e_init? Mc? c? lambda_c? e0? ksi?" <<
+        " P_atm? m? h0? Ch? nb? A0? nd? z_max? cz? Rho? <IntScheme? TanType? JacoType? TolF? TolR?>" << endln;
+    return 0;    
+  }
+  
+  int    tag;
+  double dData[18];
+  double oData[5];
+
+  oData[0] = 1;          // IntScheme
+  oData[1] = 0;          // TanType
+  oData[2] = 1;          // JacoType
+  oData[3] = 1.0e-7;     // TolF
+  oData[4] = 1.0e-7;     // TolR
+
+  int numData = 1;
+  if (OPS_GetInt(&numData, &tag) != 0) {
+    opserr << "WARNING invalid nDMaterial ManzariDafalias material tag" << endln;
+    return 0;
+  }
+
+  numData = 18;
+  if (OPS_GetDouble(&numData, dData) != 0) {
+    opserr << "WARNING invalid material data for nDMaterial ManzariDafalias material  with tag: " << tag << endln;
+    return 0;
+  }
+
+  numData = numArgs - 19;
+  if (numData != 0) {
+    if (OPS_GetDouble(&numData, oData) != 0) {
+        opserr << "WARNING invalid material data for nDMaterial ManzariDafalias material  with tag: " << tag << endln;
+        return 0;
+    }
+  }
+
+  theMaterial = new ManzariDafalias3D(tag, 
+                      dData[0] , dData[1] , dData[2] , dData[3] , dData[4] , dData[5],
+                      dData[6] , dData[7] , dData[8] , dData[9] , dData[10], dData[11],
+                      dData[12], dData[13], dData[14], dData[15], dData[16], dData[17], 
+                      (int)oData[0],(int)oData[1], (int)oData[2], oData[3], oData[4]);
+
+  return theMaterial;
+}
+
+
 Vector ManzariDafalias3D::mEpsilon_M(6);
 Vector ManzariDafalias3D::mSigma_M(6);
 
@@ -34,6 +92,7 @@ ManzariDafalias3D::ManzariDafalias3D(int tag, double G0, double nu, double e_ini
 :ManzariDafalias(tag, ND_TAG_ManzariDafalias3D, G0, nu, e_init, Mc, c, lambda_c, e0, ksi, P_atm, m, h0, ch, nb, A0, nd, z_max, cz, mDen,
 				integrationScheme, tangentType, JacoType, TolF, TolR)
 {
+
 }
 
 
@@ -63,14 +122,14 @@ ManzariDafalias3D::getCopy()
 const char* 
 ManzariDafalias3D::getType() const 
 {
-    return "ThreeDimensional";
+  return "ThreeDimensional";
 }
 
 // send back order of strain
 int 
 ManzariDafalias3D::getOrder() const 
-{ 
-    return 6; 
+{
+  return 6; 
 } 
 
 // get the strain and integrate plasticity equations
@@ -145,20 +204,20 @@ ManzariDafalias3D::getTangent()
 const Matrix& 
 ManzariDafalias3D::getInitialTangent() 
 {
-    return mCe;
+  return mCe;
 }
 
 //send back the state parameters
 const Vector 
-ManzariDafalias3D::getState()
- {
-	 Vector result(26);
-	 result.Assemble(mEpsilonE,0,1.0);
-	 result.Assemble(mAlpha,6,1.0);
-	 result.Assemble(mFabric,12,1.0);
-	 result.Assemble(mAlpha_in,18,1.0);
-	 result(24) = mVoidRatio;
-	 result(25) = mDGamma;
+ManzariDafalias3D::getState() const
+{
+	Vector result(26);
+	result.Assemble(mEpsilonE,0,1.0);
+	result.Assemble(mAlpha,6,1.0);
+	result.Assemble(mFabric,12,1.0);
+	result.Assemble(mAlpha_in,18,1.0);
+	result(24) = mVoidRatio;
+	result(25) = mDGamma;
 
-	 return result;
- }
+	return result;
+}

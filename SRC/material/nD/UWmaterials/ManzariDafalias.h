@@ -22,35 +22,30 @@
 //			May 2013, University of Washington
                                                                       
 // Description: This file contains the implementation for the ManzariDafalias class.
-
-#ifndef ManzariDafalias_h
-#define ManzariDafalias_h
+#pragma once
 
 #include <cassert>
-#include <stdlib.h>
-#include <math.h>
-#include <iostream>
-#include <fstream>
-
 #include <NDMaterial.h>
 #include <Matrix.h>
 #include <Vector.h>
-
+#include <VectorND.h>
+#include <MatrixND.h>
 #include <Information.h>
 #include <Parameter.h>
 
-#include <Channel.h>
-#include <FEM_ObjectBroker.h>
-#include <string.h>
+using namespace OpenSees;
 
 
 
 class ManzariDafalias : public NDMaterial
 {
-  public:
+public:
 	  
     // full constructor
-    ManzariDafalias(int tag, int classTag, double G0, double nu, double e_init, double Mc, double c, double lambda_c, double e0, double ksi,
+    ManzariDafalias(int tag, int classTag, 
+		            double G0, 
+					double nu, 
+					double e_init, double Mc, double c, double lambda_c, double e0, double ksi,
 					double P_atm, double m, double h0, double ch, double nb, double A0, double nd, double z_max, double cz, double mDen, 
 					int integrationScheme = 1, int tangentType = 0, int JacoType = 1, double TolF = 1.0e-7, double TolR = 1.0e-7);
     // full constructor
@@ -63,48 +58,45 @@ class ManzariDafalias : public NDMaterial
     ManzariDafalias();
     ~ManzariDafalias();
  
+    NDMaterial *getCopy()=0;
+    const char *getType() const =0;
+    int        getOrder() const =0;
     NDMaterial *getCopy(const char *type);
 
-    int commitState(void);
-    int revertToLastCommit(void);
-    int revertToStart(void);
+    int commitState();
+    int revertToLastCommit();
+    int revertToStart();
 	int setTrialStrain(const Vector &v) {
 	  assert(false);
 	  return -1;
 	}
 
-    NDMaterial *getCopy(void);
-    const char *getType(void) const;
-    int        getOrder(void) const;
 
 	// Recorder functions
-	virtual const Vector& getStressToRecord() {return mSigma;};
-	const Vector getState();
-	const Vector getAlpha();
-	const Vector getFabric();
-	const Vector getAlpha_in();
+	virtual const Vector& getStressToRecord() {return mSigma;}
+	const Vector getState() const;
+	const Vector getAlpha() const;
+	const Vector getFabric() const;
+	const Vector getAlpha_in() const;
 
     Response *setResponse (const char **argv, int argc, OPS_Stream &output);
-    int getResponse (int responseID, Information &matInformation);
+    int getResponse (int responseID, Information &info);
 
-    int sendSelf(int commitTag, Channel &theChannel);  
-    int recvSelf(int commitTag, Channel &theChannel, FEM_ObjectBroker &theBroker); 
-
-    void Print(OPS_Stream &s, int flag =0);
+    void Print(OPS_Stream &s, int flag);
 
 	int setParameter(const char **argv, int argc, Parameter &param);
 	int updateParameter(int responseID, Information &info);
 
 	// send mass density to element in dynamic analysis
-	double getRho(void) {return massDen;};
-	double getVoidRatio(void) {return mVoidRatio;};
-	int    getNumIterations(void) {return mIter;};
+	double getRho() override {return massDen;}
+	double getVoidRatio() const {return mVoidRatio;}
+	int    getNumIterations() const {return mIter;}
 
 	virtual const Vector& getEStrain();
 	virtual const Vector& getPStrain();
 
 
-  protected:
+protected:
 
 	// Material constants
 	double m_G0;
@@ -170,9 +162,10 @@ class ManzariDafalias : public NDMaterial
 	static Matrix mIIdevCon;	// 4th order deviatoric tensor, contravariant
 	static Matrix mIIdevMix;	// 4th order deviatoric tensor, mixed variant
 	static Matrix mIIdevCo;		// 4th order deviatoric tensor, covariant
+	
 	// initialize these Vector and Matrices:
 	static class initTensors {
-	public :
+	public:
 		initTensors() {
 			// 2nd order identity tensor
 			mI1.Zero();
@@ -211,21 +204,21 @@ class ManzariDafalias : public NDMaterial
 	} initTensorOps;
 
 	// constant computation parameters
-	static const double		one3;
-	static const double		two3;
+	static constexpr double one3 = 1.0/3.0;
+	static constexpr double two3 = 2.0/3.0;
+	static constexpr double small = 1e-10;
+	static constexpr bool debugFlag = false;
 	static const double		root23;
-	static const double		small;
-	static const bool		debugFlag;
 	static const double		maxStrainInc;
 	static const char unsigned	mMaxSubStep; // Max number of substepping
 
-	//Member Functions specific for ManzariDafalias model
+	// Member Functions specific for ManzariDafalias model
 	void	initialize();
 
 	void	integrate();
 	void	elastic_integrator(const Vector& CurStress, const Vector& CurStrain, const Vector& CurElasticStrain,
 					const Vector& NextStrain, Vector& NextElasticStrain, Vector& NextStress, Vector& NextAlpha,
-					double& NextVoidRatio, double& G, double& K, Matrix& aC, Matrix& aCep, Matrix& aCep_Consistent);
+					double& NextVoidRatio, double& G, double& K, Matrix& aC, Matrix& aCep, Matrix& aCep_Consistent) const;
 	void	explicit_integrator(const Vector& CurStress, const Vector& CurStrain, const Vector& CurElasticStrain,
 					const Vector& CurAlpha, const Vector& CurFabric, const Vector& alpha_in, const Vector& NextStrain,
 					Vector& NextElasticStrain, Vector& NextStress, Vector& NextAlpha, Vector& NextFabric,
@@ -238,10 +231,18 @@ class ManzariDafalias : public NDMaterial
 					const Vector& CurAlpha, const Vector& CurFabric, const Vector& alpha_in, const Vector& NextStrain,
 					Vector& NextElasticStrain, Vector& NextStress, Vector& NextAlpha, Vector& NextFabric,
 					double& NextDGamma, double& NextVoidRatio,  double& G, double& K, Matrix& aC, Matrix& aCep, Matrix& aCep_Consistent) ;
+	void	MaxStrainInc(const Vector& CurStress, const Vector& CurStrain, const Vector& CurElasticStrain,
+					const Vector& CurAlpha, const Vector& CurFabric, const Vector& alpha_in, const Vector& NextStrain,
+					Vector& NextElasticStrain, Vector& NextStress, Vector& NextAlpha, Vector& NextFabric,
+					double& NextDGamma, double& NextVoidRatio, double& G, double& K, Matrix& aC, Matrix& aCep, Matrix& aCep_Consistent) const;
 	void	ForwardEuler(const Vector& CurStress, const Vector& CurStrain, const Vector& CurElasticStrain,
 					const Vector& CurAlpha, const Vector& CurFabric, const Vector& alpha_in, const Vector& NextStrain,
 					Vector& NextElasticStrain, Vector& NextStress, Vector& NextAlpha, Vector& NextFabric, 
 					double& NextDGamma, double& NextVoidRatio, double& G, double& K, Matrix& aC, Matrix& aCep, Matrix& aCep_Consistent) ;
+	void	ForwardEuler(const Vector& CurStress, const Vector& CurStrain, const Vector& CurElasticStrain,
+					const Vector& CurAlpha, const Vector& CurFabric, const Vector& alpha_in, const Vector& NextStrain,
+					Vector& NextElasticStrain, Vector& NextStress, Vector& NextAlpha, Vector& NextFabric,
+					double& NextDGamma, double& NextVoidRatio, double& G, double& K, Matrix& aC, Matrix& aCep, Matrix& aCep_Consistent) const;
 	void	ModifiedEuler(const Vector& CurStress, const Vector& CurStrain, const Vector& CurElasticStrain,
 					const Vector& CurAlpha, const Vector& CurFabric, const Vector& alpha_in, const Vector& NextStrain,
 					Vector& NextElasticStrain, Vector& NextStress, Vector& NextAlpha, Vector& NextFabric,
@@ -250,6 +251,10 @@ class ManzariDafalias : public NDMaterial
 					const Vector& CurAlpha, const Vector& CurFabric, const Vector& alpha_in, const Vector& NextStrain,
 					Vector& NextElasticStrain, Vector& NextStress, Vector& NextAlpha, Vector& NextFabric,
 					double& NextDGamma, double& NextVoidRatio,  double& G, double& K, Matrix& aC, Matrix& aCep, Matrix& aCep_Consistent) ;
+	void	RungeKutta4(const Vector& CurStress, const Vector& CurStrain, const Vector& CurElasticStrain,
+					const Vector& CurAlpha, const Vector& CurFabric, const Vector& alpha_in, const Vector& NextStrain,
+					Vector& NextElasticStrain, Vector& NextStress, Vector& NextAlpha, Vector& NextFabric,
+					double& NextDGamma, double& NextVoidRatio, double& G, double& K, Matrix& aC, Matrix& aCep, Matrix& aCep_Consistent) const;
 	void	RungeKutta45(const Vector& CurStress, const Vector& CurStrain, const Vector& CurElasticStrain,
 					const Vector& CurAlpha, const Vector& CurFabric, const Vector& alpha_in, const Vector& NextStrain,
 					Vector& NextElasticStrain, Vector& NextStress, Vector& NextAlpha, Vector& NextFabric,
@@ -261,80 +266,113 @@ class ManzariDafalias : public NDMaterial
 					int implicitLevel = 1) ;
 
 	double	IntersectionFactor(const Vector& CurStress, const Vector& CurStrain, const Vector& NextStrain, const Vector& CurAlpha, 
-				double a0, double a1);
-	double	IntersectionFactor_Unloading(const Vector& CurStress, const Vector& CurStrain, const Vector& NextStrain, const Vector& CurAlpha);
+				double a0, double a1) const;
+	double	IntersectionFactor_Unloading(const Vector& CurStress, const Vector& CurStrain, const Vector& NextStrain, const Vector& CurAlpha) const;
 	void	Stress_Correction(const Vector& CurStress, const Vector& CurStrain, const Vector& CurElasticStrain,
 					const Vector& CurAlpha, const Vector& CurFabric, const Vector& alpha_in, const Vector& NextStrain,
 					Vector& NextElasticStrain, Vector& NextStress, Vector& NextAlpha, Vector& NextFabric,
-					double& NextDGamma, double& NextVoidRatio,  double& G, double& K, Matrix& aC, Matrix& aCep, Matrix& aCep_Consistent);
+					double& NextDGamma, double& NextVoidRatio,  double& G, double& K, Matrix& aC, Matrix& aCep, Matrix& aCep_Consistent) const;
 	
 	int		NewtonIter(const Vector& xo, const Vector& inVar, Vector& x, Matrix& aCepPart);
 	int		NewtonIter2(const Vector& xo, const Vector& inVar, Vector& sol, Matrix& aCepPart);
-	int		NewtonSol(const Vector& x, const Vector &inVar, Vector& del, Matrix& Cep);
+	int		NewtonSol(const Vector& x, const Vector &inVar, Vector& del, Matrix& Cep) const;
+	int		NewtonSol(const VectorND<19>& x, const VectorND<44>& inVar, VectorND<19>& del, MatrixND<6,6>& Cep) const;
 	int		NewtonIter3(const Vector& xo, const Vector& inVar, Vector& sol, Matrix& aCepPart);
-	int		NewtonSol2(const Vector& x, const Vector &inVar, Vector& res, Vector& JRes, Vector& del, Matrix& Cep);
+	int		NewtonSol2(const Vector& x, const Vector &inVar, Vector& res, Vector& JRes, Vector& del, Matrix& Cep) const;
 	int		NewtonIter2_negP(const Vector& xo, const Vector& inVar, Vector& sol, Matrix& aCepPart);
-	int		NewtonSol_negP(const Vector &xo, const Vector &inVar, Vector& del, Matrix& Cep);
-	Vector  NewtonRes(const Vector &xo, const Vector &inVar);
-	Vector  NewtonRes_negP(const Vector &xo, const Vector &inVar);
-	Vector	GetResidual(const Vector& x, const Vector& inVar);
-	Matrix	GetJacobian(const Vector &x, const Vector &inVar);
-	Matrix	GetFDMJacobian(const Vector &delta, const Vector &inVar);
-	Vector	SetManzariComponent(const Vector& stress, const Vector& alpha,
-				const Vector& fabric, const double& dGamma);
-	Vector	SetManzariStateInVar(const Vector& nStrain, const Vector& cStrain, const Vector& cStress, 
+	int		NewtonSol_negP(const Vector &xo, const Vector &inVar, Vector& del, Matrix& Cep) const;
+	void  NewtonRes(Vector& result, const Vector &xo, const Vector &inVar) const;
+	VectorND<19> NewtonRes(const VectorND<19>& xo, const VectorND<44>& inVar) const;
+	void  NewtonRes_negP(Vector& result, const Vector &xo, const Vector &inVar) const;
+	VectorND<20> NewtonRes_negP(const VectorND<20>& xo, const VectorND<44>& inVar) const;
+	void	GetResidual(Vector& result, const Vector& x, const Vector& inVar) const;
+	void	GetJacobian(Matrix& result, const Vector &x, const Vector &inVar) const;
+	void	GetFDMJacobian(Matrix& result, const Vector &delta, const Vector &inVar) const;
+	void	SetManzariComponent(Vector& result, const Vector& stress, const Vector& alpha,
+				const Vector& fabric, double dGamma) const;
+	VectorND<19> SetManzariComponent(const VectorND<6>& stress, const VectorND<6>& alpha,
+				const VectorND<6>& fabric, double dGamma) const;
+	void	SetManzariStateInVar(Vector& result, const Vector& nStrain, const Vector& cStrain, const Vector& cStress, 
 				const Vector& cEStrain, const Vector& cAlpha, const Vector& cFabric,
-				const double& cVoidRatio, const double& nVoidRatio, const Vector& Alpha_in);
-	double	machineEPS();
+				double cVoidRatio, double nVoidRatio, const Vector& Alpha_in) const;
+	VectorND<44> SetManzariStateInVar(const VectorND<6>& nStrain, const VectorND<6>& cStrain,
+				const VectorND<6>& cStress, const VectorND<6>& cEStrain, const VectorND<6>& cAlpha,
+				const VectorND<6>& cFabric, double cVoidRatio, double nVoidRatio,
+				const VectorND<6>& Alpha_in) const;
+	double	machineEPS() const;
 	// Material Specific Methods
-	double	Macauley(double x);
-	double	MacauleyIndex(double x);
-	double	g(const double cos3theta, const double c);
-	double	GetF(const Vector& nStress, const Vector& nAlpha);
-	double	GetPSI(const double& e, const double& p);
-	double	GetLodeAngle(const Vector& n);
-	void	GetElasticModuli(const Vector& sigma, const double& en, const double& en1,
+	double	Macauley(double x) const;
+	double	MacauleyIndex(double x) const;
+	double	g(const double cos3theta, const double c) const;
+	double	GetF(const Vector& nStress, const Vector& nAlpha) const;
+	double	GetF(const VectorND<6>& nStress, const VectorND<6>& nAlpha) const;
+	double	GetPSI(double e, double p) const;
+	double	GetLodeAngle(const Vector& n) const;
+	double	GetLodeAngle(const VectorND<6>& n) const;
+	void	GetElasticModuli(const Vector& sigma, double en, double en1,
 				const Vector& nEStrain, const Vector& cEStrain, double &K, 
-				double &G);
-	void	GetElasticModuli(const Vector& sigma, const double& en, double &K, double &G);
-	void	GetElasticModuli(const Vector& sigma, const double& en, double &K, double &G, const double& D);
-	Matrix	GetStiffness(const double& K, const double& G);
-	Matrix	GetCompliance(const double& K, const double& G);
+				double &G) const;
+	void	GetElasticModuli(const Vector& sigma, double en, double &K, double &G) const;
+	void	GetElasticModuli(const Vector& sigma, double en, double &K, double &G, double D) const;
+	void	GetElasticModuli(const VectorND<6>& sigma, double en, double en1,
+				const VectorND<6>& nEStrain, const VectorND<6>& cEStrain, double &K,
+				double &G) const;
+	void	GetElasticModuli(const VectorND<6>& sigma, double en, double &K, double &G) const;
+	void	GetElasticModuli(const VectorND<6>& sigma, double en, double &K, double &G, double D) const;
+	void	GetStiffness(Matrix& result, double K, double G) const;
+	MatrixND<6, 6> GetStiffness(double K, double G) const;
+	void	GetCompliance(Matrix& result, double K, double G) const;
+	MatrixND<6, 6> GetCompliance(double K, double G) const;
 	void	GetStateDependent(const Vector &stress, const Vector &alpha, const Vector &fabric
 				, const double &e, const Vector &alpha_in, Vector &n, Vector &d, Vector &b
 				, double &cos3Theta, double &h, double &psi, double &alphaBtheta
 				, double &alphaDtheta, double &b0, double& A, double& D, double& B
-				, double& C, Vector& R);
-	Matrix	GetElastoPlasticTangent(const Vector& NextStress, const double& NextDGamma, const Vector& CurStrain, const Vector& NextStrain,
+				, double& C, Vector& R) const;
+	void	GetStateDependent(const VectorND<6>& stress, const VectorND<6>& alpha, const VectorND<6>& fabric,
+				const double& e, const VectorND<6>& alpha_in, VectorND<6>& n, VectorND<6>& d, VectorND<6>& b,
+				double& cos3Theta, double& h, double& psi, double& alphaBtheta, double& alphaDtheta,
+				double& b0, double& A, double& D, double& B, double& C, VectorND<6>& R) const;
+	const Matrix& GetElastoPlasticTangent(const Vector& NextStress, const double& NextDGamma, const Vector& CurStrain, const Vector& NextStrain,
 				const double& G, const double& K, const double& B, const double& C,const double& D, const double& h, 
-				const Vector& n, const Vector& d, const Vector& b) ;
-	Vector	GetNormalToYield(const Vector &stress, const Vector &alpha);
-	int	Check(const Vector& TrialStress, const Vector& stress, const Vector& CurAlpha, const Vector& NextAlpha);
+				const Vector& n, const Vector& d, const Vector& b) const;
+	MatrixND<6,6> GetElastoPlasticTangent(const VectorND<6>& NextStress, double NextDGamma, const VectorND<6>& CurStrain, const VectorND<6>& NextStrain,
+				double G, double K, double B, double C, double D, double h,
+				const VectorND<6>& n, const VectorND<6>& d, const VectorND<6>& b) const;
+	void	GetNormalToYield(Vector& result, const Vector &stress, const Vector &alpha) const;
+	VectorND<6> GetNormalToYield(const VectorND<6>& stress, const VectorND<6>& alpha) const;
+	int	Check(const Vector& TrialStress, const Vector& stress, const Vector& CurAlpha, const Vector& NextAlpha) const;
+	int	Check(const VectorND<6>& TrialStress, const VectorND<6>& stress, const VectorND<6>& CurAlpha, const VectorND<6>& NextAlpha) const;
         int     Elastic2Plastic();
 
 	// Symmetric Tensor Operations
-	double GetTrace(const Vector& v);
-	Vector GetDevPart(const Vector& aV);
-	Vector SingleDot(const Vector& v1, const Vector& v2);
-	double DoubleDot2_2_Contr(const Vector& v1, const Vector& v2);
-	double DoubleDot2_2_Cov(const Vector& v1, const Vector& v2);
-	double DoubleDot2_2_Mixed(const Vector& v1, const Vector& v2);
-	double GetNorm_Contr(const Vector& v);
-	double GetNorm_Cov(const Vector& v);
-	Matrix Dyadic2_2(const Vector& v1, const Vector& v2);
-	Vector DoubleDot4_2(const Matrix& m1, const Vector& v1);
-	Vector DoubleDot2_4(const Vector& v1, const Matrix& m1);
-	Matrix DoubleDot4_4(const Matrix& m1, const Matrix& m2);
-	Matrix SingleDot4_2(const Matrix& m1, const Vector& v1);
-	Matrix SingleDot2_4(const Vector& v1, const Matrix& m1);
-	Matrix Trans_SingleDot4T_2(const Matrix& m1, const Vector& v1);
-	double Det(const Vector& aV);
-	Vector Inv(const Vector& aV);
-	Vector ToContraviant(const Vector& v1);
-	Vector ToCovariant(const Vector& v1);
-	Matrix ToContraviant(const Matrix& m1);
-	Matrix ToCovariant(const Matrix& m1);
+	double GetTrace(const Vector& v) const;
+	void GetDevPart(Vector& output, const Vector& aV) const;
+	void SingleDot(Vector& output, const Vector& v1, const Vector& v2) const;
+	double DoubleDot2_2_Contr(const Vector& v1, const Vector& v2) const;
+	double DoubleDot2_2_Contr(const VectorND<6>& v1, const VectorND<6>& v2) const;
+	double DoubleDot2_2_Cov(const Vector& v1, const Vector& v2) const;
+	double DoubleDot2_2_Mixed(const Vector& v1, const Vector& v2) const;
+	double GetNorm_Contr(const Vector& v) const;
+	void Dyadic2_2(Matrix& output, const Vector& v1, const Vector& v2) const;
+	void DoubleDot4_2(Vector& result, const Matrix& m1, const Vector& v1) const;
+	void DoubleDot2_4(Vector& result, const Vector& v1, const Matrix& m1) const;
+	void SingleDot2_4(Matrix& output, const Vector& v1, const Matrix& m1) const;
+	void Trans_SingleDot4T_2(Matrix& output, const Matrix& m1, const Vector& v1) const;
+	void ToContraviant(Vector& result, const Vector& v1) const;
+	void ToCovariant(Vector& result, const Vector& v1) const;
+	void ToContraviant(Matrix& result, const Matrix& m1) const;
+	void ToCovariant(Matrix& result, const Matrix& m1) const;
+
+	VectorND<6> GetDevPart(const VectorND<6>& aV) const;
+	VectorND<6> SingleDot(const VectorND<6>& v1, const VectorND<6>& v2) const;
+	MatrixND<6,6> Dyadic2_2(const VectorND<6>& v1, const VectorND<6>& v2) const;
+	VectorND<6> DoubleDot4_2(const MatrixND<6,6>& m1, const VectorND<6>& v1) const;
+	VectorND<6> DoubleDot2_4(const VectorND<6>& v1, const MatrixND<6,6>& m1) const;
+	MatrixND<6,6> SingleDot2_4(const VectorND<6>& v1, const MatrixND<6,6>& m1) const;
+	MatrixND<6,6> Trans_SingleDot4T_2(const MatrixND<6,6>& m1, const VectorND<6>& v1) const;
+	VectorND<6> ToContraviant(const VectorND<6>& v1) const;
+	VectorND<6> ToCovariant(const VectorND<6>& v1) const;
+	MatrixND<6,6> ToContraviant(const MatrixND<6,6>& m1) const;
+	MatrixND<6,6> ToCovariant(const MatrixND<6,6>& m1) const;
 
 };
-
-#endif
