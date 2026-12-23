@@ -20,8 +20,6 @@
 #include <string.h>
 #include <Information.h>
 #include <Parameter.h>
-#include <Channel.h>
-#include <FEM_ObjectBroker.h>
 #include <ElementResponse.h>
 #include <ElementalLoad.h>
 #include <isoparametric.tpp>
@@ -121,11 +119,11 @@ FourNodeQuad::getNumDOF()
 }
 
 void
-FourNodeQuad::setDomain(Domain *theDomain)
+FourNodeQuad::setDomain(Domain *domain)
 {
   // Check Domain is not null. This happens when element is removed from a domain.
   // In this case just set null pointers to null and return.
-  if (theDomain == nullptr) {
+  if (domain == nullptr) {
     for (int i=0; i < NEN; i++)
       theNodes[i] = nullptr;
     return;
@@ -134,7 +132,7 @@ FourNodeQuad::setDomain(Domain *theDomain)
   for (int i=0; i<NEN; i++) {
     // Retrieve the node from the domain using its tag.
     // If no node is found, then return
-    theNodes[i] = theDomain->getNode(connectedExternalNodes(i));
+    theNodes[i] = domain->getNode(connectedExternalNodes(i));
     if (theNodes[i] == nullptr)
       return;
 
@@ -153,8 +151,8 @@ FourNodeQuad::setDomain(Domain *theDomain)
       Xn[i][j] = Xi(j);
   }
 
-  if (theDomain != nullptr)
-    this->Element::link(*theDomain);
+  if (domain != nullptr)
+    this->Element::link(*domain);
 
   // Compute consistent nodal loads due to pressure
   this->setPressureLoadAtNodes();
@@ -664,166 +662,6 @@ FourNodeQuad::getResistingForceIncInertia()
   return P;
 }
 
-int
-FourNodeQuad::sendSelf(int commitTag, Channel &theChannel)
-{
-  int res = 0;
-  
-  // note: we don't check for dataTag == 0 for Element
-  // objects as that is taken care of in a commit by the Domain
-  // object - don't want to have to do the check if sending data
-  int dataTag = this->getDbTag();
-  
-  // Quad packs its data into a Vector and sends this to theChannel
-  // along with its dbTag and the commitTag passed in the arguments
-  static Vector data(9);
-  data(0) = this->getTag();
-  data(1) = thickness;
-  data(2) = b[0];
-  data(3) = b[1];
-  data(4) = pressure;
-
-  data(5) = alphaM;
-  data(6) = betaK;
-  data(7) = betaK0;
-  data(8) = betaKc;
-  
-  res += theChannel.sendVector(dataTag, commitTag, data);
-  if (res < 0) {
-    opserr << "WARNING FourNodeQuad::sendSelf() - " << this->getTag() << " failed to send Vector\n";
-    return res;
-  }              
-  
-
-  // Now quad sends the ids of its materials
-  
-  static ID idData(12);
-  
-  for (int i = 0; i < 4; i++) {
-    idData(i) = theMaterial[i]->getClassTag();
-    int matDbTag = theMaterial[i]->getDbTag();
-    // NOTE: we do have to ensure that the material has a database
-    // tag if we are sending to a database channel.
-    if (matDbTag == 0) {
-      matDbTag = theChannel.getDbTag();
-      if (matDbTag != 0)
-        theMaterial[i]->setDbTag(matDbTag);
-    }
-    idData(i+4) = matDbTag;
-  }
-
-  for (int i=0; i<NEN; i++)
-    idData(8+i) = connectedExternalNodes(i);
-
-  res += theChannel.sendID(dataTag, commitTag, idData);
-  if (res < 0) {
-    opserr << "WARNING FourNodeQuad::sendSelf() - " << this->getTag() << " failed to send ID\n";
-    return res;
-  }
-
-  // Finally, quad asks its material objects to send themselves
-  for (int i = 0; i < nip; i++) {
-    res += theMaterial[i]->sendSelf(commitTag, theChannel);
-    if (res < 0) {
-      opserr << "WARNING FourNodeQuad::sendSelf() - " << this->getTag() << " failed to send its Material\n";
-      return res;
-    }
-  }
-  
-  return res;
-}
-
-int
-FourNodeQuad::recvSelf(int commitTag, Channel &theChannel,
-                       FEM_ObjectBroker &theBroker)
-{
-  int res = 0;
-  
-  int dataTag = this->getDbTag();
-
-  // Quad creates a Vector, receives the Vector and then sets the 
-  // internal data with the data in the Vector
-  static Vector data(9);
-  res += theChannel.recvVector(dataTag, commitTag, data);
-  if (res < 0) {
-    opserr << "WARNING FourNodeQuad::recvSelf() - failed to receive Vector\n";
-    return res;
-  }
-  
-  this->setTag((int)data(0));
-  thickness = data(1);
-  b[0] = data(2);
-  b[1] = data(3);
-  pressure = data(4);
-
-  alphaM = data(5);
-  betaK = data(6);
-  betaK0 = data(7);
-  betaKc = data(8);
-
-  static ID idData(12);
-  // Quad now receives the tags of its four external nodes
-  res += theChannel.recvID(dataTag, commitTag, idData);
-  if (res < 0) {
-    opserr << "WARNING FourNodeQuad::recvSelf() - " << this->getTag() << " failed to receive ID\n";
-    return res;
-  }
-
-  connectedExternalNodes(0) = idData(8);
-  connectedExternalNodes(1) = idData(9);
-  connectedExternalNodes(2) = idData(10);
-  connectedExternalNodes(3) = idData(11);
-  
-  if (theMaterial[0] == nullptr) {
-    // Allocate new materials
-
-    for (int i = 0; i < nip; i++) {
-      int matClassTag = idData(i);
-      int matDbTag = idData(i+4);
-      // Allocate new material with the sent class tag
-      theMaterial[i] = theBroker.getNewNDMaterial(matClassTag);
-      if (theMaterial[i] == nullptr) {
-          opserr << "FourNodeQuad::recvSelf() - Broker could not create NDMaterial of class type " << matClassTag << endln;
-          return -1;
-      }
-      // Now receive materials into the newly allocated space
-      theMaterial[i]->setDbTag(matDbTag);
-      res += theMaterial[i]->recvSelf(commitTag, theChannel, theBroker);
-
-      if (res < 0) {
-        opserr << "FourNodeQuad::recvSelf() - material " << i << "failed to recv itself\n";
-        return res;
-      }
-    }
-  }
-
-  // materials exist , ensure materials of correct type and recvSelf on them
-  else {
-    for (int i = 0; i < 4; i++) {
-      int matClassTag = idData(i);
-      int matDbTag = idData(i+4);
-      // Check that material is of the right type; if not,
-      // delete it and create a new one of the right type
-      if (theMaterial[i]->getClassTag() != matClassTag) {
-          delete theMaterial[i];
-          theMaterial[i] = theBroker.getNewNDMaterial(matClassTag);
-          if (theMaterial[i] == nullptr) {
-            opserr << "FourNodeQuad::recvSelf() - material " << i << "failed to create\n";
-            return -1;
-          }
-      }
-      // Receive the material
-      theMaterial[i]->setDbTag(matDbTag);
-      res += theMaterial[i]->recvSelf(commitTag, theChannel, theBroker);
-      if (res < 0) {
-        opserr << "FourNodeQuad::recvSelf() - material " << i << "failed to recv itself\n";
-            return res;
-      }
-    }
-  }
-  
-  return res;
-}
 
 void
 FourNodeQuad::Print(OPS_Stream &s, int flag)
@@ -1184,10 +1022,6 @@ FourNodeQuad::updateParameter(int parameterID, Information &info)
 double
 FourNodeQuad::shapeFunction(double xi, double eta)
 {
-  // const Vector &nd1Crds = theNodes[0]->getCrds();
-  // const Vector &nd2Crds = theNodes[1]->getCrds();
-  // const Vector &nd3Crds = theNodes[2]->getCrds();
-  // const Vector &nd4Crds = theNodes[3]->getCrds();
 
   const double oneMinuseta = 1.0-eta;
   const double onePluseta = 1.0+eta;
@@ -1325,13 +1159,11 @@ FourNodeQuad::getResistingForceSensitivity(int gradNumber)
 {
 	P.Zero();
 
-	double dvol;
-
 	// Loop over the integration points
 	for (int i = 0; i < NIP; i++) {
 
 		// Determine Jacobian for this integration point
-		dvol = this->shapeFunction(pts[i][0], pts[i][1]);
+		double dvol = this->shapeFunction(pts[i][0], pts[i][1]);
 		dvol *= (thickness*wts[i]);
 
 		// Get material stress response

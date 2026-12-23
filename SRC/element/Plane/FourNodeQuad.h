@@ -25,9 +25,7 @@
 // Revised: Dec 2000 for efficiency
 // Sensitivity by Quan Gu, Michele Barbato, Joel P. Conte @ UCSD.  2009 July.
 // 
-#ifndef FourNodeQuad_h
-#define FourNodeQuad_h
-
+#pragma once
 #include <array>
 #include <Element.h>
 #include <Matrix.h>
@@ -59,7 +57,7 @@ public:
   FourNodeQuad();
   ~FourNodeQuad();
 
-  const char *getClassType() const {return "FourNodeQuad";}
+  const char *getClassType() const override {return "FourNodeQuad";}
 
   int getNumExternalNodes() const;
   const ID &getExternalNodes();
@@ -74,7 +72,7 @@ public:
   int revertToStart();
   int update();
 
-  // obtain stiffness, mass, damping and residual information    
+  // response 
   const Matrix &getTangentStiff();
   const Matrix &getInitialStiff();    
   const Matrix &getMass();    
@@ -94,10 +92,6 @@ public:
   // Inherited from TaggedObject
   void Print(OPS_Stream &s, int flag);
 
-  // Inherited from MovableObject
-  int sendSelf(int tag, Channel &);
-  int recvSelf(int tag, Channel &, FEM_ObjectBroker &);
-
   // Sensitivity
   int setParameter(const char **argv, int argc, Parameter &param);
   int updateParameter(int parameterID, Information &info);
@@ -109,7 +103,7 @@ public:
   // RWB; PyLiq1 & TzLiq1 need to see the excess pore pressure and initial stresses.
   friend class PyLiq1;
   friend class TzLiq1;
-  friend class QzLiq1; // Sumeet
+  friend class QzLiq1;
 
 
 private:
@@ -130,7 +124,7 @@ private:
   // private attributes 
   //
   std::array<NDMaterial *, NIP> theMaterial; // pointers to materials
-  
+
   ID connectedExternalNodes; // Tags of the nodes
   std::array<Node *, NEN> theNodes;
 
@@ -142,7 +136,7 @@ private:
   Vector Q;                       // Applied nodal loads
   double b[2];                    // Body forces
   Element::MassSource mass_source;
-  Element::MassType mass_type;
+  Element::MassType   mass_type;
 
   double appliedB[2];             // Body forces applied with load pattern, C.McGann, U.Washington
   int applyLoad;                  // flag for body force in load
@@ -160,5 +154,4 @@ private:
 };
 
 } // namespace OpenSees
-#endif
 
