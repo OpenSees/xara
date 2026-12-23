@@ -855,7 +855,7 @@ Joint2D::getResponse(int responseID, Information& eleInformation)
     return 0;
 
   case 3:
-    if (eleInformation.theVector != 0)
+    if (eleInformation.theVector.Size() == 5)
     {
       for (int i = 0; i < 5; i++)
       {
@@ -867,7 +867,7 @@ Joint2D::getResponse(int responseID, Information& eleInformation)
     return 0;
 
   case 4:
-    if (eleInformation.theVector != 0)
+    if (eleInformation.theVector.Size() == 5)
     {
       for (int i = 0; i < 5; i++)
       {
@@ -879,7 +879,7 @@ Joint2D::getResponse(int responseID, Information& eleInformation)
     return 0;
 
   case 5:
-    if (eleInformation.theVector != 0)
+    if (eleInformation.theVector.Size() == 10)
     {
       for (int i = 0; i < 5; i++)
       {
@@ -898,7 +898,7 @@ Joint2D::getResponse(int responseID, Information& eleInformation)
     return eleInformation.setMatrix(this->getTangentStiff());
 
   case 7:
-    if (eleInformation.theVector != 0)
+    if (eleInformation.theVector.Size() == 5)
     {
       for (int i = 0; i < 5; i++)
       {
@@ -914,7 +914,7 @@ Joint2D::getResponse(int responseID, Information& eleInformation)
     return 0;
 
   case 8:
-    if (eleInformation.theVector != 0)
+    if (eleInformation.theVector.Size() == 5)
     {
       for (int i = 0; i < 5; i++)
       {
@@ -928,7 +928,7 @@ Joint2D::getResponse(int responseID, Information& eleInformation)
 
   case 10:
     //by SAJalali
-    if (eleInformation.theVector != 0)
+    if (eleInformation.theVector.Size() == 5)
     {
       for (int i = 0; i < 5; i++)
       {

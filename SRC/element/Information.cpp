@@ -231,7 +231,7 @@ Information::Print(OPS_Stream &s, int flag)
   else if (theType == IdType && theID != nullptr)
     for (int i=0; i<theID->Size(); i++)
       s << (*theID)(i) << " ";
-  else if (theType == VectorType && theVector != 0)
+  else if (theType == VectorType && theVector.Size() != 0)
     for (int i=0; i<theVector.Size(); i++)
       s << (theVector)(i) << " ";
   else if (theType == MatrixType && theMatrix != 0) {
