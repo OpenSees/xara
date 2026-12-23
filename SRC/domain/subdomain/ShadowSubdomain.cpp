@@ -79,7 +79,8 @@ ShadowSubdomain::ShadowSubdomain(int tag, MachineBroker &theMachineBroker,
       theExternalNodes(0, 128), theLoadCases(0, 128), theShadowSPs(0),
       theShadowMPs(0), theShadowLPs(0), numDOF(0), numElements(0), numNodes(0),
       numExternalNodes(0), numSPs(0), numMPs(0), buildRemote(false),
-      gotRemoteData(false), theFEele(0), theVector(0), theMatrix(0)
+      gotRemoteData(false), 
+      theVector(0), theMatrix(0)
 {
 
   numShadowSubdomains++;
@@ -116,7 +117,8 @@ ShadowSubdomain::ShadowSubdomain(int tag, Channel &the_Channel,
       theElements(0, 128), theNodes(0, 128), theExternalNodes(0, 128),
       theLoadCases(0, 128), theShadowSPs(0), theShadowMPs(0), theShadowLPs(0),
       numDOF(0), numElements(0), numNodes(0), numExternalNodes(0), numSPs(0),
-      numMPs(0), buildRemote(false), gotRemoteData(false), theFEele(0),
+      numMPs(0), buildRemote(false), 
+      gotRemoteData(false),
       theVector(0), theMatrix(0)
 {
 
@@ -138,7 +140,6 @@ ShadowSubdomain::ShadowSubdomain(int tag, Channel &the_Channel,
   theShadowMPs = new ArrayOfTaggedObjects(256);
   theShadowLPs = new ArrayOfTaggedObjects(32);
 
-  // does nothing
   numLoadPatterns = 0;
 }
 
@@ -200,7 +201,8 @@ int ShadowSubdomain::getRemoteData(void)
   return 0;
 }
 
-bool ShadowSubdomain::addElement(Element *theEle)
+bool
+ShadowSubdomain::addElement(Element *theEle)
 {
   int tag = theEle->getTag();
 
@@ -218,7 +220,8 @@ bool ShadowSubdomain::addElement(Element *theEle)
   return true;
 }
 
-bool ShadowSubdomain::addNode(Node *theNode)
+bool
+ShadowSubdomain::addNode(Node *theNode)
 {
   int tag = theNode->getTag();
 
@@ -236,7 +239,8 @@ bool ShadowSubdomain::addNode(Node *theNode)
   return true;
 }
 
-bool ShadowSubdomain::addExternalNode(Node *theNode)
+bool
+ShadowSubdomain::addExternalNode(Node *theNode)
 {
   int tag = theNode->getTag();
 
@@ -256,7 +260,8 @@ bool ShadowSubdomain::addExternalNode(Node *theNode)
   return true;
 }
 
-bool ShadowSubdomain::addSP_Constraint(SP_Constraint *theSP)
+bool
+ShadowSubdomain::addSP_Constraint(SP_Constraint *theSP)
 {
   msgData(0) = ShadowActorSubdomain_addSP_Constraint;
   msgData(1) = theSP->getClassTag();
@@ -462,7 +467,8 @@ Element *ShadowSubdomain::removeElement(int tag)
   }
 }
 
-Node *ShadowSubdomain::removeNode(int tag)
+Node *
+ShadowSubdomain::removeNode(int tag)
 {
   int loc = theNodes.removeValue(tag);
   if (loc < 0)
@@ -497,7 +503,8 @@ Node *ShadowSubdomain::removeNode(int tag)
   }
 }
 
-SP_Constraint *ShadowSubdomain::removeSP_Constraint(int tag)
+SP_Constraint *
+ShadowSubdomain::removeSP_Constraint(int tag)
 {
   TaggedObject *mc = theShadowSPs->removeComponent(tag);
   if (mc == 0)
@@ -550,7 +557,8 @@ MP_Constraint *ShadowSubdomain::removeMP_Constraint(int tag)
   return result;
 }
 
-LoadPattern *ShadowSubdomain::removeLoadPattern(int loadTag)
+LoadPattern *
+ShadowSubdomain::removeLoadPattern(int loadTag)
 {
   TaggedObject *mc = theShadowLPs->removeComponent(loadTag);
   if (mc == 0)
@@ -616,7 +624,8 @@ ShadowSubdomain::removeElementalLoad(int loadTag, int loadPattern)
   return res;
 }
 
-SP_Constraint *ShadowSubdomain::removeSP_Constraint(int loadTag,
+SP_Constraint *
+ShadowSubdomain::removeSP_Constraint(int loadTag,
                                                     int loadPattern)
 {
   // remove the object from the container
@@ -637,7 +646,8 @@ SP_Constraint *ShadowSubdomain::removeSP_Constraint(int loadTag,
   return res;
 }
 
-ElementIter &ShadowSubdomain::getElements()
+ElementIter &
+ShadowSubdomain::getElements()
 {
   opserr << "ShadowSubdomain::getElements() ";
   opserr << " - SHOULD NEVER BE CALLED - EXITING\n";
@@ -649,7 +659,8 @@ ElementIter &ShadowSubdomain::getElements()
   return *theIter;
 }
 
-NodeIter &ShadowSubdomain::getNodes()
+NodeIter &
+ShadowSubdomain::getNodes()
 {
   opserr << "ShadowSubdomain::getNodes() ";
   opserr << " - SHOULD NEVER BE CALLED - EXITING\n";
@@ -661,7 +672,8 @@ NodeIter &ShadowSubdomain::getNodes()
   return *theIter;
 }
 
-NodeIter &ShadowSubdomain::getInternalNodeIter(void)
+NodeIter &
+ShadowSubdomain::getInternalNodeIter()
 {
   opserr << "ShadowSubdomain::getInternalNodeIter() ";
   opserr << " - SHOULD NEVER BE CALLED - EXITING\n";
@@ -673,7 +685,8 @@ NodeIter &ShadowSubdomain::getInternalNodeIter(void)
   return *theIter;
 }
 
-NodeIter &ShadowSubdomain::getExternalNodeIter(void)
+NodeIter &
+ShadowSubdomain::getExternalNodeIter()
 {
   opserr << "ShadowSubdomain::getExternalNodeIter() ";
   opserr << " - SHOULD NEVER BE CALLED - EXITING\n";
@@ -713,7 +726,8 @@ Element *ShadowSubdomain::getElement(int tag)
   return theEle;
 }
 
-Node *ShadowSubdomain::getNode(int tag)
+Node *
+ShadowSubdomain::getNode(int tag)
 {
   Node *theNod = 0;
 
@@ -1444,10 +1458,12 @@ const Vector *ShadowSubdomain::getElementResponse(int tag, const char **argv,
   return NULL;
 }
 
-int ShadowSubdomain::calculateNodalReactions(int incInertia)
+
+int
+ShadowSubdomain::calculateNodalReactions(int incInertia)
 {
   msgData(0) = ShadowActorSubdomain_calculateNodalReactions;
-  if (incInertia == true)
+  if (incInertia)
     msgData(1) = 0;
   else
     msgData(1) = 1;
@@ -1455,7 +1471,9 @@ int ShadowSubdomain::calculateNodalReactions(int incInertia)
   return 0;
 }
 
-bool ShadowSubdomain::addParameter(Parameter *param)
+
+bool
+ShadowSubdomain::addParameter(Parameter *param)
 {
   msgData(0) = ShadowActorSubdomain_addParameter;
   msgData(1) = param->getClassTag();
@@ -1466,7 +1484,8 @@ bool ShadowSubdomain::addParameter(Parameter *param)
   return 0;
 }
 
-Parameter *ShadowSubdomain::removeParameter(int tag)
+Parameter *
+ShadowSubdomain::removeParameter(int tag)
 {
   msgData(0) = ShadowActorSubdomain_removeParameter;
   msgData(1) = tag;

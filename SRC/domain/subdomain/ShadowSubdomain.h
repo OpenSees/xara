@@ -22,11 +22,7 @@
 // $Revision: 1.15 $
 // $Date: 2010-09-16 00:07:11 $
 // $Source: /usr/local/cvs/OpenSees/SRC/domain/subdomain/ShadowSubdomain.h,v $
-                                                                        
-                                                                        
-#ifndef ShadowSubdomain_h
-#define ShadowSubdomain_h
-
+//
 // Written: fmk 
 // Revision: A
 //
@@ -204,8 +200,6 @@ class ShadowSubdomain: public Shadow, public Subdomain
 
     bool buildRemote;
     bool gotRemoteData;
-    
-    FE_Element *theFEele;
 
     Vector *theVector; // for storing residual info
     Matrix *theMatrix; // for storing tangent info
@@ -216,5 +210,3 @@ class ShadowSubdomain: public Shadow, public Subdomain
     static int numShadowSubdomains;
     static ShadowSubdomain **theShadowSubdomains;
 };
-
-#endif
