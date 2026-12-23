@@ -54,26 +54,35 @@ class LagrangeSP_FE: public FE_Element
   public:
     LagrangeSP_FE(int tag, Domain &theDomain, SP_Constraint &theSP, 
 		  DOF_Group &theDofGrp, double alpha = 1.0);
-    virtual ~LagrangeSP_FE();
     const char *getClassName() const override {return "LagrangeSP_FE";}
 
     // public methods
     int  setID(AnalysisModel& ) final;
-    const ID &getID() const final {return myID;};
-    virtual const Matrix &getTangent(Integrator *);    
-    virtual const Vector &getResidual(Integrator *) final;
-    virtual const Vector &getTangForce(const Vector &x, double fact = 1.0);
+    const ID &getID() const final {return myID;}
+    const Matrix &getTangent(Integrator *) final;
+    void zeroTangent() final {tang.Zero();}
+    void addKtToTang(double fact = 1.0) final;
+    void addKiToTang(double fact = 1.0) final {addKtToTang(fact);}
 
-    virtual const Vector &getK_Force(const Vector &x, double fact = 1.0);
-    virtual const Vector &getKi_Force(const Vector &x, double fact = 1.0);
-    virtual const Vector &getC_Force(const Vector &x, double fact = 1.0);
-    virtual const Vector &getM_Force(const Vector &x, double fact = 1.0); 
-    void zeroTangent() final {tang? tang->Zero() : void();}
+    const Vector &getResidual(Integrator *) final;
+    void zeroResidual() final {resid.Zero();}
+    void addRtoResidual(double fact = 1.0) final;
+    void addRIncInertiaToResidual(double fact) final {addRtoResidual(fact);}
+
+    const Vector &getTangForce(const Vector &x, double fact = 1.0) final;
+    const Vector &getK_Force(const Vector &x, double fact = 1.0) final;
+    const Vector &getKi_Force(const Vector &x, double fact = 1.0) final {return getK_Force(x, fact);}
+    void addK_Force(const Vector &x, double fact = 1.0) final;
+    const Vector &getC_Force(const Vector &, double = 1.0) final {resid.Zero(); return resid;}
+    const Vector &getM_Force(const Vector &, double = 1.0) final {resid.Zero(); return resid;}
+
   private:
+    void addCouplingForce(const Vector &x, double coefficient);
+
     ID myID;
     double alpha;
-    Matrix *tang;
-    Vector *resid;
+    Matrix tang;
+    Vector resid;
     
     SP_Constraint *theSP;
     Node *theNode;    

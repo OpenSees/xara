@@ -26,7 +26,7 @@
 //
 // Mean-dilatation B-bar Hex8 element.
 //
-
+#pragma once
 #include <stdlib.h> 
 #include <cmath> 
 #include <array>
@@ -65,16 +65,16 @@ class BbarBrick : public Element {
 
 
     int update();
-    int commitState( );
-    int revertToLastCommit( );
-    int revertToStart( );
+    int commitState();
+    int revertToLastCommit();
+    int revertToStart();
 
 	
-    const Matrix &getTangentStiff( );
-    const Matrix &getInitialStiff( );
-    const Matrix &getMass( );
+    const Matrix &getTangentStiff();
+    const Matrix &getInitialStiff();
+    const Matrix &getMass();
 
-    void zeroLoad( );
+    void zeroLoad();
     int addLoad(ElementalLoad *theLoad, double loadFactor);
 
     const Vector &getResistingForce() override;
@@ -86,7 +86,7 @@ class BbarBrick : public Element {
     int setParameter(const char **argv, int argc, Parameter &);
     int updateParameter(int parameterID, Information &);
 
-    void Print( OPS_Stream &s, int flag ) override;
+    void Print(OPS_Stream &s, int flag ) override;
 
   private : 
     constexpr static int NEN = 8; // number of element nodes
@@ -95,8 +95,7 @@ class BbarBrick : public Element {
     constexpr static int NDF = 3; // number of degrees of freedom per node
     constexpr static int NDM = 3; // number of dimensions
 
-    // static Matrix stiff ;
-    // static Vector resid ;
+
     MatrixND<NDF*NEN, NDF*NEN> stiff;
     VectorND<NDF*NEN> resid;
 
@@ -139,11 +138,4 @@ class BbarBrick : public Element {
   
     Vector *load;
     Matrix *Ki;
-} ; 
-
-
-
-
-
-
-
+};

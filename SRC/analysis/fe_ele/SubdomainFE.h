@@ -1,7 +1,7 @@
 //===----------------------------------------------------------------------===//
 //
 //                                   xara
-//                              https://xara.so
+//                             https://xara.dev
 //
 //===----------------------------------------------------------------------===//
 //
@@ -17,8 +17,7 @@
 //
 // Written: cmp
 //
-#ifndef SubdomainFE_h
-#define SubdomainFE_h
+#pragma once
 
 #include <ID.h>
 #include <FE_Element.h>
@@ -103,6 +102,3 @@ class SubdomainFE: public FE_Element
     static int numFEs;           // number of objects
 
 };
-
-#endif
-

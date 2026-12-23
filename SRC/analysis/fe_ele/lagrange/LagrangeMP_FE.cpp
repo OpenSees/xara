@@ -17,6 +17,16 @@
 **   Filip C. Filippou (filippou@ce.berkeley.edu)                     **
 **                                                                    **
 ** ****************************************************************** */
+//===--------------------------------------------------------------===//
+//
+// Copyright (c) 2026, OpenSees/Xara Developers
+//
+// Xara modifications are licensed under BSD-2-Clause; see LICENSE.txt.
+// Inherited OpenSees material remains subject to its applicable terms.
+// The OpenSees COPYRIGHT file referenced above is provided in this
+// repository as about/OPENSEES_COPYRIGHT.
+//
+//===--------------------------------------------------------------===//
 //
 // Purpose: This file contains the code for implementing the methods
 // of the LagrangeMP_FE class interface.
@@ -28,47 +38,20 @@
 #include <LagrangeMP_FE.h>
 #include <stdlib.h>
 
-#include <Element.h>
 #include <Domain.h>
 #include <Node.h>
 #include <DOF_Group.h>
 #include <Integrator.h>
-#include <AnalysisModel.h>
-#include <Matrix.h>
-#include <Vector.h>
-#include <Node.h>
 #include <MP_Constraint.h>
-#include <DOF_Group.h>
-
-// Note 1:
-//    changed by M.Petracca: 2024. should be the constrained dof size.
-//    now it's the same because all MP constraints in opensees are one-to-one.
-//    but in the future we may implement generic constraints of the form:
-//    CDOF = a1*RDOF1 + a2*RDOF2 + ... + an*RDOFn + beta
 
 LagrangeMP_FE::LagrangeMP_FE(int tag, Domain &theDomain, MP_Constraint &TheMP,
                              DOF_Group &theGroup, double Alpha)
-: FE_Element(tag, 3,  TheMP.getConstrainedDOFs().Size()
-                   + TheMP.getRetainedDOFs().Size()
-                   + TheMP.getRetainedDOFs().Size()), // *see note 1
-  myID( TheMP.getConstrainedDOFs().Size()
-        + TheMP.getRetainedDOFs().Size()
-        + TheMP.getRetainedDOFs().Size()), // *see note 1
-  alpha(Alpha), 
-  theMP(&TheMP),
-  theConstrainedNode(0), theRetainedNode(0),
-  theDofGroup(&theGroup), tang(0), resid(0)
+: FE_Element(tag, 3, TheMP.getConstrainedDOFs().Size() + TheMP.getRetainedDOFs().Size() + theGroup.getNumDOF()),
+  myID(TheMP.getConstrainedDOFs().Size() + TheMP.getRetainedDOFs().Size() + theGroup.getNumDOF()),
+  alpha(Alpha), theMP(&TheMP),
+  theConstrainedNode(0), theRetainedNode(0), theDofGroup(&theGroup),
+  tang(myID.Size(), myID.Size()), resid(myID.Size()), localResponse(myID.Size())
 {
-  const Matrix &constraint = theMP->getConstraint();
-  int noRows = constraint.noRows();
-  int noCols = constraint.noCols();
-  int size = 2*noRows+noCols;
-  
-  tang = new Matrix(size,size);
-  resid = new Vector(size);
-  tang->Zero();        
-  resid->Zero();
-
   theRetainedNode = theDomain.getNode(theMP->getNodeRetained());    
   theConstrainedNode = theDomain.getNode(theMP->getNodeConstrained());
 
@@ -82,10 +65,6 @@ LagrangeMP_FE::LagrangeMP_FE(int tag, Domain &theDomain, MP_Constraint &TheMP,
     opserr << "WARNING LagrangeMP_FE::LagrangeMP_FE()";
     opserr << "- no asscoiated Constrained Node\n";
     exit(-1);
-  }
-  
-  if (theMP->isTimeVarying() == false) {
-    this->determineTangent();
   }
   
   // set the myDOF_Groups tags indicating the attached id's of the
@@ -109,15 +88,6 @@ LagrangeMP_FE::LagrangeMP_FE(int tag, Domain &theDomain, MP_Constraint &TheMP,
   myDOF_Groups(1) = theRetainedNodesDOFs->getTag();
   myDOF_Groups(2) = theDofGroup->getTag();
 }
-
-
-LagrangeMP_FE::~LagrangeMP_FE()
-{
-  if (tang != 0)
-    delete tang;
-  if (resid != 0)
-    delete resid;
-}    
 
 
 // void setID(int index, int value);
@@ -218,179 +188,129 @@ LagrangeMP_FE::setID(AnalysisModel& theModel)
 
 
 const Matrix &
-LagrangeMP_FE::getTangent(Integrator *theNewIntegrator)
+LagrangeMP_FE::getTangent(Integrator *theIntegrator)
 {
-  if (theMP->isTimeVarying() == true)
-    this->determineTangent();
-
-  // if (theNewIntegrator != 0) {
-  //   theNewIntegrator->formEleTangent(this);
-  // }
-
-  return *tang;
+  if (theIntegrator != nullptr)
+    theIntegrator->formEleTangent(this);
+  return tang;
 }
 
-#if 0
 void
 LagrangeMP_FE::addKtToTang(double fact)
 {
-  // Copy static coupling, then scale lower-left C by integrator fact (c1).
-  // Upper-right C^T stays unscaled. HALL_TANGENT may call addKi after addKt:
-  // the second call only accumulates the lower-left block.
   if (fact == 0.0)
+    return;
+
+  // Equation order is [u_c, u_r, lambda], with constraint -u_c + C u_r = 0.
+  const Matrix &C = theMP->getConstraint();
+  const int nc = C.noRows();
+  const int firstLambda = nc + C.noCols();
+  const double scale = fact * alpha;
+
+  for (int i = 0; i < nc; ++i) {
+    tang(firstLambda + i, i) -= scale;
+    tang(i, firstLambda + i) -= scale;
+  }
+  tang.Assemble(C, firstLambda, nc, scale);
+  tang.AssembleTranspose(C, nc, firstLambda, scale);
+}
+
+const Vector &
+LagrangeMP_FE::getResidual(Integrator *theIntegrator)
+{
+  if (theIntegrator != nullptr)
+    theIntegrator->formEleResidual(this);
+  return resid;
+}
+
+void
+LagrangeMP_FE::addRtoResidual(double fact)
+{
+  if (fact == 0.0)
+    return;
+
+  const ID &constrained = theMP->getConstrainedDOFs();
+  const ID &retained = theMP->getRetainedDOFs();
+  const Vector &uc = theConstrainedNode->getTrialDisp();
+  const Vector &ur = theRetainedNode->getTrialDisp();
+  const Vector &uc0 = theMP->getConstrainedDOFsInitialDisplacement();
+  const Vector &ur0 = theMP->getRetainedDOFsInitialDisplacement();
+  const Vector &lambda = theDofGroup->getTrialDisp();
+  for (int i = 0; i < constrained.Size(); ++i) {
+    const int dof = constrained(i);
+    if (dof < 0 || dof >= uc.Size()) {
+      opserr << "LagrangeMP_FE::addRtoResidual() - invalid constrained DOF\n";
       return;
+    }
+    localResponse(i) = uc(dof);
+  }
+  for (int j = 0; j < retained.Size(); ++j) {
+    const int dof = retained(j);
+    if (dof < 0 || dof >= ur.Size()) {
+      opserr << "LagrangeMP_FE::addRtoResidual() - invalid retained DOF\n";
+      return;
+    }
+    localResponse(constrained.Size() + j) = ur(dof);
+  }
+  localResponse.Assemble(uc0, 0, -1.0);
+  localResponse.Assemble(ur0, constrained.Size(), -1.0);
+  for (int i = 0; i < lambda.Size(); ++i)
+    localResponse(constrained.Size() + retained.Size() + i) = lambda(i);
 
-  const Matrix &Ks = this->getStaticTangent();
+  addConstraintForce(localResponse, -fact);
+}
 
-  const int nLambda = Ks.noRows() - numU;
-
-  if (!urLoaded) {
-      *sysTang = Ks;
-      if (fact != 1.0) {
-        for (int i = 0; i < nLambda; i++)
-          for (int j = 0; j < numU; j++)
-            (*sysTang)(numU + i, j) *= fact;
-      }
-      urLoaded = true;
-  } else {
-    for (int i = 0; i < nLambda; i++)
-      for (int j = 0; j < numU; j++)
-        (*sysTang)(numU + i, j) += Ks(numU + i, j) * fact;
+void
+LagrangeMP_FE::addConstraintForce(const Vector &local, double fact)
+{
+  // Apply the physical coupling independently of the integrator's tangent.
+  const Matrix &C = theMP->getConstraint();
+  const int nc = C.noRows();
+  const int nr = C.noCols();
+  const int firstLambda = nc + nr;
+  const double scale = fact * alpha;
+  for (int i = 0; i < nc; ++i) {
+    const double lambda = local(firstLambda + i);
+    double gap = -local(i);
+    resid(i) -= scale * lambda;
+    for (int j = 0; j < nr; ++j) {
+      gap += C(i, j) * local(nc + j);
+      resid(nc + j) += scale * C(i, j) * lambda;
+    }
+    resid(firstLambda + i) += scale * gap;
   }
 }
 
 void
-LagrangeMP_FE::addKiToTang(double fact)
+LagrangeMP_FE::gather(const Vector &x)
 {
-  this->addKtToTang(fact);
+  for (int i = 0; i < myID.Size(); ++i) {
+    const int eq = myID(i);
+    localResponse(i) = (eq >= 0 && eq < x.Size()) ? x(eq) : 0.0;
+  }
+}
+
+const Vector &
+LagrangeMP_FE::getTangForce(const Vector &x, double fact)
+{
+  gather(x);
+  resid.addMatrixVector(0.0, tang, localResponse, fact);
+  return resid;
+}
+
+const Vector &
+LagrangeMP_FE::getK_Force(const Vector &x, double fact)
+{
+  resid.Zero();
+  addK_Force(x, fact);
+  return resid;
 }
 
 void
-LagrangeMP_FE::addCtoTang(double fact)
+LagrangeMP_FE::addK_Force(const Vector &x, double fact)
 {
-  // no damping contribution from lagrange constraint
-}
-
-void
-LagrangeMP_FE::addMtoTang(double fact)
-{
-  // no mass contribution from lagrange constraint
-}
-#endif
-
-const Vector &
-LagrangeMP_FE::getResidual(Integrator *theNewIntegrator)
-{
-  // get the solution vector [Uc Ur lambda]
-  static Vector UU;
-  const ID& id1 = theMP->getConstrainedDOFs();
-  const ID& id2 = theMP->getRetainedDOFs();
-  const ID& id3 = theDofGroup->getID();
-  int size = id1.Size() + id2.Size() + id3.Size();
-  UU.resize(size);
-  const Vector& Uc = theConstrainedNode->getTrialDisp();
-  const Vector& Ur = theRetainedNode->getTrialDisp();
-  const Vector& Uc0 = theMP->getConstrainedDOFsInitialDisplacement();
-  const Vector& Ur0 = theMP->getRetainedDOFsInitialDisplacement();
-  const Vector& lambda = theDofGroup->getTrialDisp();
-  for (int i = 0; i < id1.Size(); ++i) {
-    int cdof = id1(i);
-    if (cdof < 0 || cdof >= Uc.Size()) {
-      opserr << "LagrangeMP_FE::getResidual FATAL Error: Constrained DOF " << cdof << " out of bounds [0-" << Uc.Size() << "]\n";
-      exit(-1);
-    }
-    UU(i) = Uc(cdof) - Uc0(i);
+  if (fact != 0.0) {
+    gather(x);
+    addConstraintForce(localResponse, fact);
   }
-  for (int i = 0; i < id2.Size(); ++i) {
-    int rdof = id2(i);
-    if (rdof < 0 || rdof >= Ur.Size()) {
-      opserr << "LagrangeMP_FE::getResidual FATAL Error: Retained DOF " << rdof << " out of bounds [0-" << Ur.Size() << "]\n";
-      exit(-1);
-    }
-    UU(i + id1.Size()) = Ur(rdof) - Ur0(i);
-  }
-  for (int i = 0; i < id3.Size(); ++i) {
-    UU(i + id1.Size() + id2.Size()) = lambda(i);
-  }
-
-  /*
-  R = -C*U + G
-      .R = generalized residual vector
-      .C = constraint matrix
-      .U = generalized solution vector (displacement, lagrange multipliers)
-      .G = constrain values for non-homogeneous MP constraints (not available now)
-  | Ru |    | 0  A | | u |   | 0 |
-  |    | = -|      |*|   | + |   |
-  | Rl |    | A  0 | | l |   | g |
-
-  */
-
-  // compute residual
-  const Matrix& KK = getTangent(theNewIntegrator);
-  resid->addMatrixVector(0.0, KK, UU, -1.0);
-
-  // done
-  return *resid;
 }
-
-
-
-const Vector &
-LagrangeMP_FE::getTangForce(const Vector &disp, double fact)
-{
-  opserr << "WARNING lagrangeMP_FE::getTangForce() - not yet implemented\n";
-  return *resid;
-}
-
-
-const Vector &
-LagrangeMP_FE::getK_Force(const Vector &disp, double fact)
-{
-  opserr << "WARNING lagrangeMP_FE::getK_Force() - not yet implemented\n";
-  return *resid;
-}
-
-const Vector &
-LagrangeMP_FE::getKi_Force(const Vector &disp, double fact)
-{
-  opserr << "WARNING LagrangeMP_FE::getKi_Force() - not yet implemented\n";
-  return *resid;
-}
-
-const Vector &
-LagrangeMP_FE::getC_Force(const Vector &disp, double fact)
-{
- opserr << "WARNING lagrangeMP_FE::getC_Force() - not yet implemented\n";
- return *resid;
-}
-
-const Vector &
-LagrangeMP_FE::getM_Force(const Vector &disp, double fact)
-{
-  opserr << "WARNING lagrangeMP_FE::getM_Force() - not yet implemented\n";
-  return *resid;
-}
-
-void  
-LagrangeMP_FE::determineTangent()
-{
-  const Matrix &constraint = theMP->getConstraint();
-  const int noRows = constraint.noRows();
-  const int noCols = constraint.noCols();
-  const int n = noRows+noCols;
-  
-  tang->Zero();    
-
-  for (int j=0; j<noRows; j++) {
-    (*tang)(n+j, j) = -alpha;
-    (*tang)(j, n+j) = -alpha;        
-  }
-  
-  for (int i=0; i<noRows; i++)
-    for (int j=0; j<noCols; j++) {
-        double val = constraint(i,j) * alpha;
-        (*tang)(n+i, j+noRows) = val;
-        (*tang)(noRows+j, n+i) = val;
-    }
-}
-

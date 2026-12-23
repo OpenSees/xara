@@ -17,8 +17,16 @@
 **   Filip C. Filippou (filippou@ce.berkeley.edu)                     **
 **                                                                    **
 ** ****************************************************************** */
+////===--------------------------------------------------------------===//
 //
-// File: ~/analysis/fe_ele/lagrange/LagrangeMP_FE.h
+// Copyright (c) 2026, OpenSees/Xara Developers
+//
+// Xara modifications are licensed under BSD-2-Clause; see LICENSE.txt.
+// Inherited OpenSees material remains subject to its applicable terms.
+// The OpenSees COPYRIGHT file referenced above is provided in this
+// repository as about/OPENSEES_COPYRIGHT.
+//
+//===--------------------------------------------------------------===//
 // 
 // Written: fmk 
 // Created: 02/99
@@ -51,40 +59,43 @@ class LagrangeMP_FE: public FE_Element
   public:
     LagrangeMP_FE(int tag, Domain &theDomain, MP_Constraint &theMP, 
 		  DOF_Group &theDofGrp, double alpha = 1.0);
-    virtual ~LagrangeMP_FE();
     const char *getClassName() const override {return "LagrangeMP_FE";}
 
     // public methods
     int  setID(AnalysisModel&) final;
-    const ID &getID() const final {return myID;};
-    const Matrix &getTangent(Integrator *) final;    
+    const ID &getID() const final {return myID;}
+    const Matrix &getTangent(Integrator *) final;
+    void zeroTangent() final {tang.Zero();}
+    void addKtToTang(double fact = 1.0) final;
+    void addKiToTang(double fact = 1.0) final {addKtToTang(fact);}
+
     const Vector &getResidual(Integrator *) final;
-    virtual const Vector &getTangForce(const Vector &x, double fact = 1.0);
+    void zeroResidual() final {resid.Zero();}
+    void addRtoResidual(double fact = 1.0) final;
+    void addRIncInertiaToResidual(double fact) final {addRtoResidual(fact);}
 
-    virtual const Vector &getK_Force(const Vector &x, double fact = 1.0);
-    virtual const Vector &getKi_Force(const Vector &x, double fact = 1.0);
-    virtual const Vector &getC_Force(const Vector &x, double fact = 1.0);
-    virtual const Vector &getM_Force(const Vector &x, double fact = 1.0);
-
-    void zeroTangent() final {tang? tang->Zero() : void();};
-
-    // void addKtToTang(double fact = 1.0) override;
-    // void addKiToTang(double fact = 1.0) override;
-    // void addCtoTang(double fact = 1.0) override;
-    // void addMtoTang(double fact = 1.0) override;
+    const Vector &getTangForce(const Vector &x, double fact = 1.0) final;
+    const Vector &getK_Force(const Vector &x, double fact = 1.0) final;
+    const Vector &getKi_Force(const Vector &x, double fact = 1.0) final {return getK_Force(x, fact);}
+    void addK_Force(const Vector &x, double fact = 1.0) final;
+    const Vector &getC_Force(const Vector &, double = 1.0) final {resid.Zero(); return resid;}
+    const Vector &getM_Force(const Vector &, double = 1.0) final {resid.Zero(); return resid;}
 
   private:
+    void gather(const Vector &x);
+    void addConstraintForce(const Vector &local, double fact);
+
     ID myID;
     double alpha;
-    void determineTangent();
     
     MP_Constraint *theMP;
     Node *theConstrainedNode;
     Node *theRetainedNode;    
 
     DOF_Group *theDofGroup;
-    Matrix *tang;
-    Vector *resid;
+    Matrix tang;
+    Vector resid;
+    Vector localResponse;
 };
 
 #endif

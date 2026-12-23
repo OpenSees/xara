@@ -17,10 +17,7 @@
 **   Filip C. Filippou (filippou@ce.berkeley.edu)                     **
 **                                                                    **
 ** ****************************************************************** */
-                                                                       
-#ifndef SSPbrickUP_h
-#define SSPbrickUP_h
-
+//
 // Created: C.McGann, UW, 10.2011
 //
 // Description: This file contains the class definition for SSPbrickUP
@@ -31,7 +28,7 @@
 //                saturated porous media; the generalized Biot formulation and 
 //                its numerical solution." International Journal for Numerical 
 //                Methods in Geomechanics, 8, 71-96.
-
+#pragma once
 #include <Element.h>
 #include <Node.h>
 #include <Vector.h>
@@ -64,17 +61,17 @@ class SSPbrickUP : public Element
 	const char* getClassType() const override { return "SSPbrickUP";}
 
     // public methods to obtain information about dof and connectivity
-    int getNumExternalNodes(void) const; 
-    const ID &getExternalNodes(void);
-	Node **getNodePtrs(void);
-	int getNumDOF(void);
+    int getNumExternalNodes() const; 
+    const ID &getExternalNodes();
+	Node **getNodePtrs();
+	int getNumDOF();
 	void setDomain(Domain *);
 
 	// public methods to set the state of the element
-	int commitState(void);
-	int revertToLastCommit(void);
-	int revertToStart(void);
-	int update(void);
+	int commitState();
+	int revertToLastCommit();
+	int revertToStart();
+	int update();
 
 	// public methods to obtain stiffness, mass, damping, and residual info
 	const Matrix &getTangentStiff();
@@ -88,9 +85,6 @@ class SSPbrickUP : public Element
 	const Vector &getResistingForce();
 	const Vector &getResistingForceIncInertia();
 
-	// public methods for element output
-	int sendSelf(int commitTag, Channel &);
-	int recvSelf(int commitTag, Channel &, FEM_ObjectBroker &);
 	void Print(OPS_Stream &s, int flag);
 
 	Response *setResponse(const char **argv, int argc, OPS_Stream &eleInfo);
@@ -106,7 +100,7 @@ class SSPbrickUP : public Element
 	void GetStab();                                 // compute stabilization stiffness matrix
 	Matrix Transpose(int d1, int d2, const Matrix &M);  // transpose operation
 	void GetSolidStiffness();                       // compute solid phase stiffness matrix
-	void GetSolidMass(void);                            // compute soild phase mass matrix
+	void GetSolidMass();                            // compute soild phase mass matrix
 	void GetPermeabilityMatrix();                   // compute permeability matrix
 
 	// objects
@@ -154,5 +148,3 @@ class SSPbrickUP : public Element
 	Vector hst;                                         // xi*eta evaluated at the nodes
 	Vector hstu;                                        // xi*eta*zeta evaluated at the nodes
 };
-
-#endif

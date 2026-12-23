@@ -25,38 +25,32 @@
 // Purpose: This file contains the code for iSPlementing the methods
 // of the LagrangeSP_FE class interface.
 //
-// the interface:
+/*
+R = -C*U + G
+    .R = generalized residual vector
+    .C = constraint matrix
+    .U = generalized solution vector (displacement, lagrange multipliers)
+    .G = imposed displacement values
+| Ru |    | 0  A | | u |   | 0 |
+|    | = -|      |*|   | + |   |
+| Rl |    | A  0 | | l |   | g |
+*/
 
 #include <LagrangeSP_FE.h>
 #include <stdlib.h>
 
-#include <Element.h>
 #include <Domain.h>
 #include <Node.h>
 #include <DOF_Group.h>
 #include <Integrator.h>
-#include <Subdomain.h>
-#include <AnalysisModel.h>
-#include <Matrix.h>
-#include <Vector.h>
-#include <Node.h>
 #include <SP_Constraint.h>
-#include <DOF_Group.h>
 
 LagrangeSP_FE::LagrangeSP_FE(int tag, Domain &theDomain, SP_Constraint &TheSP,
 			     DOF_Group &theGroup, double Alpha)
 : FE_Element(tag, 2,2),
   myID(2),
-  alpha(Alpha), tang(0), resid(0), theSP(&TheSP), theDofGroup(&theGroup)
+  alpha(Alpha), tang(2,2), resid(2), theSP(&TheSP), theDofGroup(&theGroup)
 {
-  // create a Matrix and a Vector for the tangent and residual
-  tang = new Matrix(2,2);
-  resid = new Vector(2);
-
-  // zero the Matrix and Vector
-  resid->Zero();
-  tang->Zero();
-
   theNode = theDomain.getNode(theSP->getNodeTag());    
   if (theNode == 0) {
     opserr << "WARNING LagrangeSP_FE::LagrangeSP_FE()";
@@ -64,10 +58,6 @@ LagrangeSP_FE::LagrangeSP_FE(int tag, Domain &theDomain, SP_Constraint &TheSP,
     exit(-1);
   }
 
-  // set the tangent
-  (*tang)(0,1) = alpha;
-  (*tang)(1,0) = alpha;
-  
   // set the myDOF_Groups tags indicating the attached id's of the
   // DOF_Group objects
   DOF_Group *theNodesDOFs = theNode->getDOF_GroupPtr();
@@ -80,14 +70,6 @@ LagrangeSP_FE::LagrangeSP_FE(int tag, Domain &theDomain, SP_Constraint &TheSP,
   myDOF_Groups(0) = theNodesDOFs->getTag();
   myDOF_Groups(1) = theDofGroup->getTag();
 }
-
-LagrangeSP_FE::~LagrangeSP_FE()
-{
-  if (tang != 0)
-    delete tang;
-  if (resid != 0)
-    delete resid;
-}    
 
 // void setID(int index, int value);
 //	Method to set the correSPonding index of the ID to value.
@@ -125,90 +107,74 @@ LagrangeSP_FE::setID(AnalysisModel& theModel)
 const Matrix &
 LagrangeSP_FE::getTangent(Integrator *theIntegrator)
 {
-  return *tang;
+  if (theIntegrator != nullptr)
+    theIntegrator->formEleTangent(this);
+  return tang;
+}
+
+void
+LagrangeSP_FE::addKtToTang(double fact)
+{
+  tang(0, 1) += fact * alpha;
+  tang(1, 0) += fact * alpha;
 }
 
 const Vector &
-LagrangeSP_FE::getResidual(Integrator *theNewIntegrator)
+LagrangeSP_FE::getResidual(Integrator *theIntegrator)
 {
-  double constraint = theSP->getValue();
-  double initialValue = theSP->getInitialValue();
-  int constrainedDOF = theSP->getDOF_Number();
-  const Vector &nodeDisp = theNode->getTrialDisp();
-  const Vector& lambda = theDofGroup->getTrialDisp();
+  if (theIntegrator != nullptr)
+    theIntegrator->formEleResidual(this);
+  return resid;
+}
 
-  if (constrainedDOF < 0 || constrainedDOF >= nodeDisp.Size()) {
-    opserr << "LagrangeSP_FE::getResidual() -";
-    opserr << " constrained DOF " << constrainedDOF << " outside range\n";
-    resid->Zero();
-    return *resid;
+void
+LagrangeSP_FE::addRtoResidual(double fact)
+{
+  if (fact == 0.0)
+    return;
+
+  const int dof = theSP->getDOF_Number();
+  const Vector &disp = theNode->getTrialDisp();
+  const Vector &lambda = theDofGroup->getTrialDisp();
+  if (dof < 0 || dof >= disp.Size() || lambda.Size() != 1) {
+    opserr << "LagrangeSP_FE::addRtoResidual() - invalid constraint DOF\n";
+    return;
   }
-  if (lambda.Size() != 1) {
-    opserr << "LagrangeSP_FE::getResidual() -";
-    opserr << " Lambda.Size() = " << lambda.Size() << " != 1\n";
-    resid->Zero();
-    return *resid;
-  }
-  
-  /*
-  R = -C*U + G
-      .R = generalized residual vector
-      .C = constraint matrix
-      .U = generalized solution vector (displacement, lagrange multipliers)
-      .G = imposed displacement values
-  | Ru |    | 0  A | | u |   | 0 |
-  |    | = -|      |*|   | + |   |
-  | Rl |    | A  0 | | l |   | g |
-  */
-  (*resid)(0) = alpha * (-lambda(0));
-  (*resid)(1) = alpha *(constraint - (nodeDisp(constrainedDOF) - initialValue));
-  return *resid;
+
+  const double scale = fact * alpha;
+  resid(0) -= scale * lambda(0);
+  resid(1) += scale * (theSP->getValue() - (disp(dof) - theSP->getInitialValue()));
 }
 
-
-
-
-const Vector &
-LagrangeSP_FE::getTangForce(const Vector &disp, double fact)
+void
+LagrangeSP_FE::addCouplingForce(const Vector &x, double coefficient)
 {
-  double constraint = theSP->getValue();
-  int constrainedID = myID(1);
-  if (constrainedID < 0 || constrainedID >= disp.Size()) {
-    opserr << "WARNING LagrangeSP_FE::getTangForce() - ";	
-    opserr << " constrained DOF " << constrainedID << " outside disp\n";
-    (*resid)(1) = constraint*alpha;
-    return *resid;
-  }
-  (*resid)(1) = disp(constrainedID);
-  return *resid;    
-}
-
-
-const Vector &
-LagrangeSP_FE::getK_Force(const Vector &disp, double fact)
-{
-  opserr << "WARNING PenaltySP_FE::getK_Force() - not yet implemented\n";
-  return *resid;
+  const int u = myID(0);
+  const int lambda = myID(1);
+  if (lambda >= 0 && lambda < x.Size())
+    resid(0) += coefficient * x(lambda);
+  if (u >= 0 && u < x.Size())
+    resid(1) += coefficient * x(u);
 }
 
 const Vector &
-LagrangeSP_FE::getKi_Force(const Vector &disp, double fact)
+LagrangeSP_FE::getTangForce(const Vector &x, double fact)
 {
-  opserr << "WARNING PenaltySP_FE::getKi_Force() - not yet implemented\n";
-  return *resid;
+  resid.Zero();
+  addCouplingForce(x, fact * tang(0, 1));
+  return resid;
 }
 
 const Vector &
-LagrangeSP_FE::getC_Force(const Vector &disp, double fact)
+LagrangeSP_FE::getK_Force(const Vector &x, double fact)
 {
-  opserr << "WARNING PenaltySP_FE::getC_Force() - not yet implemented\n";
-  return *resid;
+  resid.Zero();
+  addK_Force(x, fact);
+  return resid;
 }
 
-const Vector &
-LagrangeSP_FE::getM_Force(const Vector &disp, double fact)
+void
+LagrangeSP_FE::addK_Force(const Vector &x, double fact)
 {
-  opserr << "WARNING PenaltySP_FE::getM_Force() - not yet implemented\n";
-  return *resid;
+  addCouplingForce(x, fact * alpha);
 }
-
