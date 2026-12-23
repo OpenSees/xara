@@ -1,15 +1,14 @@
 //===----------------------------------------------------------------------===//
 //
 //                                   xara
-//                              https://xara.so
+//                             https://xara.dev
 //
 //===----------------------------------------------------------------------===//
 //
 // Copyright (c) 2025, Claudio M. Perez
 // All rights reserved.  No warranty, explicit or implicit, is provided.
 //
-// This source code is licensed under the BSD 2-Clause License.
-// See LICENSE file or https://opensource.org/licenses/BSD-2-Clause
+// SPDX-License-Identifier: BSD-2-Clause
 //
 //===----------------------------------------------------------------------===//
 //
@@ -23,7 +22,18 @@
 //
 // Geometrically exact 3D frame element using the logarithmic rotation
 // parameterizations.
-//
+// 
+// Formulation is due to [1] and [2], but certain equations in those appear to
+// contain errors and the implementation follows the original derivation summarized
+// in [3].
+// 
+// References
+// [1] Ibrahimbegović, A. and Mikdad, M.A. (1998) "Finite rotations in dynamics of
+//     beams and implicit time‐stepping", 41, pp. 781–814.
+// [2]
+// [3] Perez, C.M., and Filippou F.C.. "On Nonlinear Geometric Transformations
+//     of Finite Elements" Int. J. Numer. Meth. Engrg. 2024; 
+//     https://doi.org/10.1002/nme.7506
 //===----------------------------------------------------------------------===//
 #pragma once
 #include <set>

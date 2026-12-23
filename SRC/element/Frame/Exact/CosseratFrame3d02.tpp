@@ -282,7 +282,10 @@ CosseratFrame3d02<nen,nwm>::update()
         K.assemble(G, ndf*j, ndf*k, pres[i].weight);
       }
     }
-  }
+  }  // Main Gauss loop
+
+  transform->push(K, p, Transform::Total);
+  transform->push(p, Transform::Total);
 
   //
   //
