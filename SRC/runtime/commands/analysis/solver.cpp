@@ -115,11 +115,10 @@ XaraCmd_system(ClientData clientData,
 
 
 static LinearSOE*
-G3Parse_newLinearSOE(ClientData clientData, Tcl_Interp* interp, 
+G3Parse_newLinearSOE(ClientData cd, Tcl_Interp* interp, 
                      ArgSize argc,
                      G3_Char ** const argv)
 {
-  G3_Runtime* rt = G3_getRuntime(interp); 
 
   // argc is checked by calling function;
 
@@ -129,22 +128,29 @@ G3Parse_newLinearSOE(ClientData clientData, Tcl_Interp* interp,
   auto ctor = soe_table.find(sys_name);
 
   if (ctor != soe_table.end()) {
-    return ctor->second.ss(rt, argc, argv);
+#if defined(XARA_HAVE_PARALLEL_SOLVERS)
+    if (return ctor->second.mp)
+      return ctor->second.mp(cd, interp, argc, argv);
+    else
+      return nullptr;
+#else
+    return ctor->second.ss(cd, interp, argc, argv);
+#endif
   }
 
 #if defined(XARA_USE_MUMPS)
   else if (strcasecmp(argv[1], "mumps") == 0 || 
            strcasecmp(argv[1], "mumps02") == 0 || 
            strcasecmp(argv[1], "mumps03") == 0) {
-    return TclDispatch_newMumpsLinearSOE(clientData, interp, argc, argv);
+    return TclDispatch_newMumpsLinearSOE(cd, interp, argc, argv);
   }
 #endif
 
   else if ((strcasecmp(argv[1], "Umfpack")==0) || 
            (strcasecmp(argv[1], "umfpack02")==0)|| 
            (strcasecmp(argv[1], "umfpack03")==0)) {
-    // TODO: if "umfpack" is in solver.hpp, this wont be reached
-    return TclDispatch_newUmfpackLinearSOE(clientData, interp, argc, argv);
+    // NOTE: if "umfpack" is in solver.hpp, this wont be reached
+    return TclDispatch_newUmfpackLinearSOE(cd, interp, argc, argv);
   }
 
 #if 0
@@ -166,7 +172,7 @@ G3Parse_newLinearSOE(ClientData clientData, Tcl_Interp* interp,
 #if defined(OPS_PETSC)
   else if (strcmp(argv[1], "petsc")==0 ||
            strcmp(argv[1], "Petsc")==0) {
-    theSOE = TclDispatch_newPetscSOE(clientData, interp, argc, argv);
+    theSOE = TclDispatch_newPetscSOE(cd, interp, argc, argv);
   }
 #endif
 
@@ -184,9 +190,8 @@ G3Parse_newLinearSOE(ClientData clientData, Tcl_Interp* interp,
 
 
 LinearSOE*
-specify_SparseSPD(G3_Runtime *rt, int argc, G3_Char ** const argv)
+specify_SparseSPD(ClientData, Tcl_Interp* interp, ArgSize argc, G3_Char ** const argv)
 {
-  Tcl_Interp *interp = G3_getInterpreter(rt);
 
   // determine ordering scheme
   //   1 -- MMD
@@ -212,9 +217,8 @@ specify_SparseSPD(G3_Runtime *rt, int argc, G3_Char ** const argv)
 
 
 LinearSOE*
-specifySparseGen(G3_Runtime* rt, int argc, G3_Char ** const argv)
+specifySparseGen(ClientData, Tcl_Interp* interp, int argc, G3_Char ** const argv)
 {
-  Tcl_Interp *interp = G3_getInterpreter(rt);
 
   SparseGenColLinSolver *theSolver = nullptr;
   int count = 2;
