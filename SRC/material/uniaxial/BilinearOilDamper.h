@@ -58,27 +58,24 @@ class BilinearOilDamper : public UniaxialMaterial
     BilinearOilDamper(); 
     ~BilinearOilDamper();
 
-    const char *getClassType(void) const {return "BilinearOilDamper";}
+    const char *getClassType() const override {return "BilinearOilDamper";}
 
     int setTrialStrain(double strain, double strainRate = 0.0); 
-    double getStrain(void); 
-    double getStrainRate(void);
-    double getStress(void);
+    double getStrain(); 
+    double getStrainRate();
+    double getStress();
 
-    double getTangent(void);
-    double getInitialTangent(void);
-    double getDampTangent(void);
+    double getTangent();
+    double getInitialTangent();
+    double getDampTangent();
 
 
-    int commitState(void);
-    int revertToLastCommit(void);    
-    int revertToStart(void);        
+    int commitState();
+    int revertToLastCommit();    
+    int revertToStart();        
         
-    UniaxialMaterial *getCopy(void);
-    
-    int sendSelf(int commitTag, Channel &theChannel);  
-    int recvSelf(int commitTag, Channel &theChannel, 
-                 FEM_ObjectBroker &theBroker);    
+    UniaxialMaterial *getCopy();
+
     
     void Print(OPS_Stream &s, int flag) override;
 

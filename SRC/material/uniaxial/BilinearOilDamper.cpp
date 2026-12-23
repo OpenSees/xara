@@ -47,20 +47,19 @@
 
 #include <BilinearOilDamper.h>
 #include <Vector.h>
-#include <Channel.h>
 #include <math.h>
 #include <float.h>
 #include <OPS_Globals.h>
-#include <elementAPI.h>
 #include <Parameter.h>
+#include <Logging.h>
 
-static int numBilinearOilDamperMaterials = 0;
-
+#include <elementAPI.h>
 void * OPS_ADD_RUNTIME_VPV(OPS_BilinearOilDamper)
 {
+  static int numBilinearOilDamperMaterials = 0;
   if (numBilinearOilDamperMaterials == 0) {
     numBilinearOilDamperMaterials++;
-    opserr << "BilinearOilDamper Model by Sarven Akcelyan and Dimitrios G. Lignos, PhD, McGill University\n";
+    opslog << "BilinearOilDamper Model by Sarven Akcelyan and Dimitrios G. Lignos, PhD, McGill University\n";
   }
   
   // Pointer to a uniaxial material that will be returned
@@ -90,42 +89,38 @@ void * OPS_ADD_RUNTIME_VPV(OPS_BilinearOilDamper)
     return 0;   
   }
 
-    if (numData == 2) {
-		//Default variables
-      dData[2] = 1.0;
-      dData[3] = 1.0;
-      dData[4] = 0.0;
-      dData[5] = 1;
-      dData[6] = 0.000001;
-      dData[7] = 0.0000000001;
-      dData[8] = 15;
-    }
-    if (numData == 4){
-      //Default variables
-      dData[4] = 0.0;
-      dData[5] = 1;
-      dData[6] = 0.000001;
-      dData[7] = 0.0000000001;
-      dData[8] = 15;
-    }
-    if (numData == 5){
-      //Default variables
-      dData[5] = 1;
-      dData[6] = 0.000001;
-      dData[7] = 0.0000000001;
-      dData[8] = 15;
-    }
-    
-    // Parsing was successful, allocate the material with zero index
-    theMaterial = new BilinearOilDamper(iData[0], 
-					dData[0], dData[1], dData[2], dData[3], dData[4], dData[5], dData[6], dData[7], dData[8]);
-    
-    if (theMaterial == 0) {
-      opserr << "WARNING could not create uniaxialMaterial of type BilinearOilDamper Material\n";
-      return 0;
-    }
-    
-    return theMaterial;
+  if (numData == 2) {
+  //Default variables
+    dData[2] = 1.0;
+    dData[3] = 1.0;
+    dData[4] = 0.0;
+    dData[5] = 1;
+    dData[6] = 0.000001;
+    dData[7] = 0.0000000001;
+    dData[8] = 15;
+  }
+  if (numData == 4) {
+    //Default variables
+    dData[4] = 0.0;
+    dData[5] = 1;
+    dData[6] = 0.000001;
+    dData[7] = 0.0000000001;
+    dData[8] = 15;
+  }
+  if (numData == 5) {
+    //Default variables
+    dData[5] = 1;
+    dData[6] = 0.000001;
+    dData[7] = 0.0000000001;
+    dData[8] = 15;
+  }
+  
+  // Parsing was successful, allocate the material with zero index
+  theMaterial = new BilinearOilDamper(iData[0], 
+        dData[0], dData[1], dData[2], dData[3], dData[4], dData[5], dData[6], dData[7], dData[8]);
+  
+
+  return theMaterial;
 }
 
 
@@ -137,7 +132,7 @@ BilinearOilDamper::BilinearOilDamper(int tag, double k, double c, double fr, dou
     p = 0.0;
   }
   
-  //initialize variables
+  // initialize variables
   this->revertToStart();
 }
 
@@ -158,17 +153,15 @@ BilinearOilDamper::setTrialStrain(double strain, double strainRate)
 {
   //all variables to the last commit
   this->revertToLastCommit();
-  
-  
+
   // Determine the strain rate and acceleration 
   double dStrain = (strain - Tstrain);
   double Vel, fd0, acc, vel1, vel0;
   if (fabs(strainRate) == 0.0) { //static analysis
     Vel = 0.0;
     acc = 0.0;
-    
-  } else { 
-    
+  }
+  else {
     Vel = strainRate;
     acc = (Vel - TVel)/ops_Dt;
   }
@@ -182,38 +175,36 @@ BilinearOilDamper::setTrialStrain(double strain, double strainRate)
     double h, yt, eps, error;
     vel0 = TVel;  // Velocity of the previous step.
     fd0 = Tstress; 
-    
+
     while (it < 1.0) { //iteration
       h = s * ops_Dt; // Time step 
       vel1 = vel0 + acc * h; // Velocity at the time step h
     
       DormandPrince(vel0, vel1, fd0, h, yt, eps, error);
-      
-      
+
       // Error check: Adaptive Step Size
       if ((eps <= RelTol) || (s == smin) || (fabs(error) <= AbsTol)) {
-	vel0 = vel1;
-	fd0 = yt;
-	stot = stot+s;
+        vel0 = vel1;
+        fd0 = yt;
+        stot = stot+s;
       } else {
-	if (s > smin) {
-	  s=0.5*s; // step gets smaller -now try this step again.
-	} else {
-	  s=smin;
-	}
+        if (s > smin) {
+          s=0.5*s; // step gets smaller -now try this step again.
+        } else {
+          s=smin;
+        }
       }
       
       if (stot == 1.0) { // The total internal stepsize reached dt
-	it=1.0;
-      }
- }
-    
-    if (p == 0) {
-      if (fabs(fd0) > Fr) {
-	fd0 = sgn(fd0)*Fr;
+        it=1.0;
       }
     }
     
+    if (p == 0) {
+      if (fabs(fd0) > Fr) {
+        fd0 = sgn(fd0)*Fr;
+      }
+    } 
   }
   
   // Method2 : Numerical Integration
@@ -223,56 +214,57 @@ BilinearOilDamper::setTrialStrain(double strain, double strainRate)
     
     while (it < 1.0) { //iteration
       for ( int k = 1; k < 3 ; k = k + 1) {
-	if (k == 1) {
-	  h = s * ops_Dt; // Time step 
-	} else {
-	  h = s/(s+1) * ops_Dt; // Time step 
-	}
-	
-	vel0 = TVel;  // Velocity of the previous step.
-	fd0 = Tstress;
-	for ( int j = 1; j < (ops_Dt/h + 1) ; j = j + 1) {
-	  vel1 = vel0 + acc * h; // Velocity at the time step h
-	  double fd1 = (K*vel1*h+fd0)/(1+K*h/C);
-	  
-	  if (fd1 > Fr){ // if the force exceeds the relief force
-	    if (p == 0.) {
-	      fd1 = Fr;
-	    } else {
-	      fd1 = (K*vel1*h+Fr*(1-p)*K*h/(p*C)+fd0)/(1+K*h/(p*C));
-	    }
-	  }
-	  
-	  if (fd1 < -Fr) { // if the force exceeds the relief force
-	    if (p == 0.) {
-	      fd1 = -Fr;
-	    } else {
-	      fd1 = (K*vel1*h-Fr*(1-p)*K*h/(p*C)+fd0)/(1+K*h/(p*C));
-	    }
-	  }
-	  
-	  fd0 = fd1;
-	  vel0 = vel1;
-	}
-	if (k == 1) {
-	  fdk1 = fd0; // Solution for h = s * ops_Dt; 
-	} else {
-	  fdk2 = fd0; // Solution for  h = s/(s+1) * ops_Dt;
-	} 
-	
-	error = fdk2 - fdk1;
-	eps = fabs(error/fdk2);
-	
+        if (k == 1) {
+          h = s * ops_Dt; // Time step 
+        } else {
+          h = s/(s+1) * ops_Dt; // Time step 
+        }
+        
+        vel0 = TVel;  // Velocity of the previous step.
+        fd0 = Tstress;
+        for ( int j = 1; j < (ops_Dt/h + 1) ; j = j + 1) {
+          vel1 = vel0 + acc * h; // Velocity at the time step h
+          double fd1 = (K*vel1*h+fd0)/(1+K*h/C);
+          
+          if (fd1 > Fr) { // if the force exceeds the relief force
+            if (p == 0.) {
+              fd1 = Fr;
+            } else {
+              fd1 = (K*vel1*h+Fr*(1-p)*K*h/(p*C)+fd0)/(1+K*h/(p*C));
+            }
+          }
+          
+          if (fd1 < -Fr) { // if the force exceeds the relief force
+            if (p == 0.) {
+              fd1 = -Fr;
+            } else {
+              fd1 = (K*vel1*h-Fr*(1-p)*K*h/(p*C)+fd0)/(1+K*h/(p*C));
+            }
+          }
+          
+          fd0 = fd1;
+          vel0 = vel1;
+        }
+        if (k == 1) {
+          fdk1 = fd0; // Solution for h = s * ops_Dt; 
+        } else {
+          fdk2 = fd0; // Solution for  h = s/(s+1) * ops_Dt;
+        }
+        
+        error = fdk2 - fdk1;
+        eps = fabs(error/fdk2);
       }
+
       // Error check: Adaptive Step Size
       if ((eps <= RelTol) || (s == smin) || (fabs(error) <= AbsTol)) {
-	it = 1;
-      } else {
-	if (s > smin) {
-	  s= 0.5*s; // step gets smaller -now try this step again.
-	} else {
-	  s= smin;
-	}
+        it = 1;
+      }
+      else {
+        if (s > smin) {
+          s= 0.5*s; // step gets smaller -now try this step again.
+        } else {
+          s= smin;
+        }
       }
     }
   }
@@ -292,7 +284,7 @@ BilinearOilDamper::setTrialStrain(double strain, double strainRate)
       Tnugr = 0.;
       
       if (fabs(strain-Tpugr) < LGap) {
-	fd0 = 0.;
+        fd0 = 0.;
       }
     }  
     
@@ -302,7 +294,7 @@ BilinearOilDamper::setTrialStrain(double strain, double strainRate)
       Tpugr = 0.;
       
       if (fabs(strain-Tnugr) < LGap) {
-	fd0 = 0.;
+        fd0 = 0.;
       }
     }
     
@@ -311,16 +303,16 @@ BilinearOilDamper::setTrialStrain(double strain, double strainRate)
     if  ((fabs(Tpugr) > 0.) && (Tstress == 0)) {   //from negative to positive
       
       if ((strain > Tpugr) && ((strain-Tpugr) < LGap)) {
-	fd0 = 0.;
+        fd0 = 0.;
       }
     }
     
     
     
-    if  ((fabs(Tnugr) > 0.) && (Tstress == 0)) {   //from positive to negative
+    if  ((fabs(Tnugr) > 0.) && (Tstress == 0)) {   // from positive to negative
       
       if ((strain < Tnugr) && ((strain-Tnugr) > -LGap)) {
-	fd0 = 0.;
+        fd0 = 0.;
       }
     }
     
@@ -336,24 +328,28 @@ BilinearOilDamper::setTrialStrain(double strain, double strainRate)
   return 0;
 }
 
-double BilinearOilDamper::getStress(void)
+double 
+BilinearOilDamper::getStress()
 {
   return  Tstress;
 }
 
-double BilinearOilDamper::getTangent(void)
+double 
+BilinearOilDamper::getTangent()
 {
   // Why is this return 0.0? -- MHS
   return 0.0;
 }
 
-double BilinearOilDamper::getInitialTangent(void)
+double 
+BilinearOilDamper::getInitialTangent()
 {
   //return 0.0;
   return K; // MHS
 }
 
-double BilinearOilDamper::getDampTangent(void)
+double 
+BilinearOilDamper::getDampTangent()
 {
   //return 0.0;
   return C; // Needs to return something, something is better than nothing -- MHS
@@ -361,19 +357,19 @@ double BilinearOilDamper::getDampTangent(void)
 
 
 double 
-BilinearOilDamper::getStrain(void)
+BilinearOilDamper::getStrain()
 {
   return Tstrain;
 }
 
 double 
-BilinearOilDamper::getStrainRate(void)
+BilinearOilDamper::getStrainRate()
 {
   return TVel;
 }
 
 int 
-BilinearOilDamper::commitState(void)
+BilinearOilDamper::commitState()
 {
   //commit trial  variables
   Cstrain = Tstrain;
@@ -385,7 +381,7 @@ BilinearOilDamper::commitState(void)
 }
 
 int 
-BilinearOilDamper::revertToLastCommit(void)
+BilinearOilDamper::revertToLastCommit()
 {
   Tstrain = Cstrain;
   Tstress = Cstress;
@@ -398,7 +394,7 @@ BilinearOilDamper::revertToLastCommit(void)
 }
 
 int 
-BilinearOilDamper::revertToStart(void)
+BilinearOilDamper::revertToStart()
 {
   // Initialize state variables
   Tstrain=0.0;
@@ -416,16 +412,19 @@ BilinearOilDamper::revertToStart(void)
 }
 
 double
-BilinearOilDamper::sgn(double dVariable){ 
-  if (dVariable<0.0){
+BilinearOilDamper::sgn(double dVariable)
+{ 
+  if (dVariable<0.0) {
     return -1.0;
-  }else{
+  }
+  else {
     return 1.0;
   }
 }
 
 int 
-BilinearOilDamper::DormandPrince(double vel0, double vel1, double y0, double h, double& yt, double& eps, double& error){
+BilinearOilDamper::DormandPrince(double vel0, double vel1, double y0, double h, double& yt, double& eps, double& error)
+{
   double k1, k2, k3, k4, k5, k6, k7;
   
   k1 = f(vel0, y0) * h;
@@ -449,133 +448,63 @@ BilinearOilDamper::DormandPrince(double vel0, double vel1, double y0, double h, 
   eps = fabs(error/ yt);
 
 
- return 0;
+  return 0;
 }
 
 double
-BilinearOilDamper::f(double v, double fd){
-
-	 if ((fabs(fd) < Fr) || (p == 0)) {
-
-		return ( v - (fd/C) )*K;
-
-	 } else {
-
+BilinearOilDamper::f(double v, double fd)
+{
+  if ((fabs(fd) < Fr) || (p == 0)) {
+    return ( v - (fd/C) )*K;
+  }
+  else {
 		return ( v - ((sgn(fd)*(p-1.0)*Fr+fd)/(p*C)))*K;
- 
 	}
 }
 
+
 UniaxialMaterial *
-BilinearOilDamper::getCopy(void)
+BilinearOilDamper::getCopy()
 {
-    BilinearOilDamper *theCopy = new BilinearOilDamper(this->getTag(), K, C, Fr, p, LGap, NM, RelTol, AbsTol, MaxHalf);
-    // Converged state variables
-        theCopy->Cstrain = Cstrain;
-        theCopy->Cstress = Cstress;
-        theCopy->Ctangent = Ctangent;
-        theCopy->CVel = CVel;
-		theCopy->Cpugr = Cpugr;
-		theCopy->Cnugr = Cnugr;
+  BilinearOilDamper *theCopy = new BilinearOilDamper(this->getTag(), K, C, Fr, p, LGap, NM, RelTol, AbsTol, MaxHalf);
+  // Converged state variables
+  theCopy->Cstrain = Cstrain;
+  theCopy->Cstress = Cstress;
+  theCopy->Ctangent = Ctangent;
+  theCopy->CVel = CVel;
+  theCopy->Cpugr = Cpugr;
+  theCopy->Cnugr = Cnugr;
 
-        // Trial state variables
-		theCopy->Tstrain = Tstrain;
-		theCopy->Tstress = Tstress; 
-        theCopy->Ttangent = Ttangent;
-        theCopy->TVel = TVel;
-		theCopy->Tpugr = Tpugr;
-		theCopy->Tnugr = Tnugr;
+  // Trial state variables
+  theCopy->Tstrain = Tstrain;
+  theCopy->Tstress = Tstress; 
+  theCopy->Ttangent = Ttangent;
+  theCopy->TVel = TVel;
+  theCopy->Tpugr = Tpugr;
+  theCopy->Tnugr = Tnugr;
 
-    return theCopy;
+  return theCopy;
 }
 
-int 
-BilinearOilDamper::sendSelf(int cTag, Channel &theChannel)
-{
-  int res = 0;
-  static Vector data(16);
-  data(0) = this->getTag();
-
-  // Material properties
-  data(1) = K;
-  data(2) = C;
-  data(3) = Fr;
-  data(4) = p;
-  data(5) = LGap;
-  data(6) = NM;
-  data(7) = RelTol;
-  data(8) = AbsTol;
-  data(9) = MaxHalf;
-  
-  // State variables from last converged state
-  data(10) = Cstrain;
-  data(11) = Cstress;
-  data(12) = Ctangent;
-  data(13) = CVel;
-  data(14) = Cpugr;
-  data(15) = Cnugr;
-        
-  res = theChannel.sendVector(this->getDbTag(), cTag, data);
-  if (res < 0) 
-    opserr << "BilinearOilDamper::sendSelf() - failed to send data\n";
-
-  return res;
-}
-
-int 
-BilinearOilDamper::recvSelf(int cTag, Channel &theChannel, 
-                               FEM_ObjectBroker &theBroker)
-{
-  int res = 0;
-  static Vector data(16);
-  res = theChannel.recvVector(this->getDbTag(), cTag, data);
-  
-  if (res < 0) {
-      opserr << "BilinearOilDamper::recvSelf() - failed to receive data\n";
-      this->setTag(0);      
-  }
-  else {
-    this->setTag((int)data(0));
-        
-        // Material properties
-        K = data(1);
-        C = data(2);
-		Fr = data(3);
-		p = data(4);
-		LGap = data(5);
-	    NM = data(6);
-        RelTol = data(7);
-		AbsTol = data(8);
-		MaxHalf = data(9);
-        
-        // State variables from last converged state 
-        Cstrain = data(10);
-        Cstress = data(11);
-        Ctangent = data(12);
-        CVel = data(13);
-        Cpugr = data(14);  
-		Cnugr = data(15); 
-
-
-          
-  }
-    
-  return res;
-}
 
 void 
 BilinearOilDamper::Print(OPS_Stream &s, int flag)
 {
-    s << "BilinearOilDamper tag: " << this->getTag() << endln;
-    s << "  K: " << K << endln; 
-    s << "  C: " << C << endln;
-    s << "  Fr: " << Fr << endln;
-	s << "  p: " << p << endln;
-    s << "  LGap: " << LGap << endln; 
-	s << "  NM: " << NM << endln; 
-    s << "  RelTol: " << RelTol << endln;
-	s << "  AbsTol: " << AbsTol << endln;
-    s << "  MaxHalf: " << MaxHalf << endln;    
+  if (flag == OPS_PRINT_PRINTMODEL_JSON) {
+    this->UniaxialMaterial::Print(s, flag);
+  }
+  else {
+    s << "BilinearOilDamper tag: " << this->getTag() << "\n";
+    s << "  K: " << K << "\n"; 
+    s << "  C: " << C << "\n";
+    s << "  Fr: " << Fr << "\n";
+    s << "  p: " << p << "\n";
+    s << "  LGap: " << LGap << "\n"; 
+    s << "  NM: " << NM << "\n"; 
+    s << "  RelTol: " << RelTol << "\n";
+    s << "  AbsTol: " << AbsTol << "\n";
+    s << "  MaxHalf: " << MaxHalf << "\n";
+  }
 }
 
 
