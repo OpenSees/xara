@@ -23,17 +23,7 @@ win32/** linguist-vendored
 SRC/element/adapter/**     linguist-vendored
 SRC/element/Other/**     linguist-vendored
 
-OTHER/arpack-ng/** linguist-vendored
-OTHER/ARPACK/**     linguist-vendored
-OTHER/AMGCL/**     linguist-vendored
-OTHER/BLAS/**      linguist-vendored
-OTHER/CBLAS/**     linguist-vendored
-OTHER/METIS/**     linguist-vendored
-OTHER/Tetgen/**    linguist-vendored
-OTHER/Triangle/**  linguist-vendored
-OTHER/Umfpack/**   linguist-vendored
-OTHER/AMD/**       linguist-vendored
-OTHER/eigenAPI/**  linguist-vendored
+OTHER/**     linguist-vendored
 
 
 
