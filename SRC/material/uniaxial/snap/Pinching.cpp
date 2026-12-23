@@ -192,6 +192,11 @@ int Pinching::revertToStart()
 
 void Pinching::Print(OPS_Stream &s, int flag)
 {
+  if (flag == OPS_PRINT_PRINTMODEL_JSON) {
+    this->UniaxialMaterial::Print(s, flag);
+    return;
+  }
+
 
 	s << "BondSlipMaterial Tag: " << this->getTag() << endln;
 	s << "D : " << hsTrial[0] << endln;
