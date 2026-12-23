@@ -327,6 +327,11 @@ Ratchet::recvSelf(int cTag, Channel& theChannel,
 void
 Ratchet::Print(OPS_Stream& s, int flag)
 {
+  if (flag == OPS_PRINT_PRINTMODEL_JSON) {
+    this->UniaxialMaterial::Print(s, flag);
+    return;
+  }
+
 	s << "  Ratchet tag: " << this->getTag() << endln;
 	s << "  currentStrain: " << currentStrain << endln;
 	s << "  getStrain: " << getStrain() << endln;
