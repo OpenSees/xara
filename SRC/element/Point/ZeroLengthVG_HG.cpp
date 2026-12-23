@@ -35,8 +35,6 @@
 
 #include <Domain.h>
 #include <Node.h>
-#include <Channel.h>
-#include <FEM_ObjectBroker.h>
 #include <UniaxialMaterial.h>
 
 #include <math.h>
@@ -118,15 +116,15 @@ void * OPS_ADD_RUNTIME_VPV(OPS_ZeroLengthVG_HG)
     
     for (int i=0; i<numMats; i++) {
 
-      theMats[i] = OPS_getUniaxialMaterial(matTags(i));
-      theDampMats[i] = 0;
+      theMats[i] = OPS_GetUniaxialMaterial(matTags(i));
+      theDampMats[i] = nullptr;
 
       if (theMats[i] == 0) {
-	opserr << "WARNING no material " << matTags(i) <<
-	  "exitsts - element ZeroLengthVG_HG eleTag? iNode? jNode? " <<
-	  "-mat matID1? ... -dir dirMat1? .. " <<
-	  "<-orient x1? x2? x3? y1? y2? y3?>\n";
-	return 0;
+        opserr << "WARNING no material " << matTags(i) <<
+          "exitsts - element ZeroLengthVG_HG eleTag? iNode? jNode? " <<
+          "-mat matID1? ... -dir dirMat1? .. " <<
+          "<-orient x1? x2? x3? y1? y2? y3?>\n";
+        return 0;
       }
     }
 
@@ -167,56 +165,57 @@ void * OPS_ADD_RUNTIME_VPV(OPS_ZeroLengthVG_HG)
     double tol = 1.0e-12;
 
     while (OPS_GetNumRemainingInputArgs() > 0) {
-	type = OPS_GetString();
-	if (strcmp(type,"-doRayleigh") == 0) {
-	    doRayleighDamping = 1;
-	    if (OPS_GetNumRemainingInputArgs() > 0) {
-		numdata = 1;
-		if (OPS_GetIntInput(&numdata,&doRayleighDamping) < 0) {
-		    opserr<<"WARNING: invalid integer\n";
-		    return 0;
-		}
-	    }
-	} else if (strcmp(type,"-tol") == 0) {
-	    if (OPS_GetNumRemainingInputArgs() > 0) {
-		numdata = 1;
-		if (OPS_GetDoubleInput(&numdata,&tol) < 0) {
-		    opserr<<"WARNING: invalid integer\n";
-		    return 0;
-		}
-	    }
-	} else 	if (strcmp(type,"-dampMats") == 0)  {
-	  doRayleighDamping = 2;
-	  numdata = 1;
-	  int matType;
-	  for (int i=0; i<numMats; i++) {
-	    // the first one not an int
-	    if (OPS_GetIntInput(&numdata,&matType) < 0) {
-	      UniaxialMaterial *theMat = OPS_getUniaxialMaterial(matType);
-	      if (theMat == 0) {
-		opserr << "WARNING no damp material material " << matType << " for zeroLength ele: " << idata[0] << endln;
-		return 0;
-	      } else {
-		theDampMats[i] = theMat;
-	      }
-	    }
-	  }
+      type = OPS_GetString();
+      if (strcmp(type,"-doRayleigh") == 0) {
+          doRayleighDamping = 1;
+          if (OPS_GetNumRemainingInputArgs() > 0) {
+            numdata = 1;
+            if (OPS_GetIntInput(&numdata,&doRayleighDamping) < 0) {
+              opserr<<"WARNING: invalid integer\n";
+              return 0;
+            }
+          }
+      } 
+      else if (strcmp(type,"-tol") == 0) {
+          if (OPS_GetNumRemainingInputArgs() > 0) {
+            numdata = 1;
+            if (OPS_GetDoubleInput(&numdata,&tol) < 0) {
+                opserr<<"WARNING: invalid integer\n";
+                return 0;
+            }
+          }
+      } else 	if (strcmp(type,"-dampMats") == 0)  {
+        doRayleighDamping = 2;
+        numdata = 1;
+        int matType;
+        for (int i=0; i<numMats; i++) {
+          // the first one not an int
+          if (OPS_GetIntInput(&numdata,&matType) < 0) {
+            UniaxialMaterial *theMat = OPS_GetUniaxialMaterial(matType);
+            if (theMat == 0) {
+              opserr << "WARNING no damp material material " << matType << " for zeroLength ele: " << idata[0] << endln;
+              return 0;
+            } else {
+              theDampMats[i] = theMat;
+            }
+          }
+        }
 
-	} else if (strcmp(type,"-orient") == 0) {
-	    if (OPS_GetNumRemainingInputArgs() < 6) {
-		opserr<<"WARNING: insufficient orient values\n";
-		return 0;
-	    }
-	    numdata = 3;
-	    if (OPS_GetDoubleInput(&numdata,&x(0)) < 0) {
-		opserr<<"WARNING: invalid double input\n";
-		return 0;
-	    }
-	    if (OPS_GetDoubleInput(&numdata,&y(0)) < 0) {
-		opserr<<"WARNING: invalid double input\n";
-		return 0;
-	    }
-	}
+      } else if (strcmp(type,"-orient") == 0) {
+          if (OPS_GetNumRemainingInputArgs() < 6) {
+        opserr<<"WARNING: insufficient orient values\n";
+        return 0;
+          }
+          numdata = 3;
+          if (OPS_GetDoubleInput(&numdata,&x(0)) < 0) {
+        opserr<<"WARNING: invalid double input\n";
+        return 0;
+          }
+          if (OPS_GetDoubleInput(&numdata,&y(0)) < 0) {
+        opserr<<"WARNING: invalid double input\n";
+        return 0;
+          }
+      }
     }
 
     Element *theEle = 0;
@@ -894,201 +893,6 @@ ZeroLengthVG_HG::getResistingForceIncInertia()
 
   return *theVector;
 }
-
-
-int
-ZeroLengthVG_HG::sendSelf(int commitTag, Channel &theChannel)
-{
-	int res = 0;
-
-	// note: we don't check for dataTag == 0 for Element
-	// objects as that is taken care of in a commit by the Domain
-	// object - don't want to have to do the check if sending data
-	int dataTag = this->getDbTag();
-
-	// ZeroLengthVG_HG packs its data into an ID and sends this to theChannel
-	// along with its dbTag and the commitTag passed in the arguments
-
-	// Make one size bigger so not a multiple of 3, otherwise will conflict
-	// with classTags ID
-	static ID idData(7);
-
-	idData(0) = this->getTag();
-	idData(1) = dimension;
-	idData(2) = numDOF;
-	idData(3) = numMaterials1d;
-	idData(4) = connectedExternalNodes(0);
-	idData(5) = connectedExternalNodes(1);
-	idData(6) = useRayleighDamping;
-
-	res += theChannel.sendID(dataTag, commitTag, idData);
-	if (res < 0) {
-	  opserr << "ZeroLengthVG_HG::sendSelf -- failed to send ID data\n";
-	  return res;
-	}
-
-	// Send the 3x3 direction cosine matrix, have to send it since it is only set
-	// in the constructor and not setDomain()
-	res += theChannel.sendMatrix(dataTag, commitTag, transformation);
-	if (res < 0) {
-	  opserr <<  "ZeroLengthVG_HG::sendSelf -- failed to send transformation Matrix\n";
-	  return res;
-	}
-
-	if (numMaterials1d < 1)
-	  return res;
-	else {
-	  ID classTags(numMaterials1d*3);
-	  
-	  int i;
-	  // Loop over the materials and send them
-	  for (i = 0; i < numMaterials1d; i++) {
-	    int matDbTag = theMaterial1d[i]->getDbTag();
-	    if (matDbTag == 0) {
-	      matDbTag = theChannel.getDbTag();
-	      if (matDbTag != 0)
-		theMaterial1d[i]->setDbTag(matDbTag);
-	    }
-	    classTags(i) = matDbTag;
-	    classTags(numMaterials1d+i) = theMaterial1d[i]->getClassTag();
-	    classTags(2*numMaterials1d+i) = (*dir1d)(i);
-	  }
-	  
-	  res += theChannel.sendID(dataTag, commitTag, classTags);
-	  if (res < 0) {
-	    opserr << " ZeroLengthVG_HG::sendSelf -- failed to send classTags ID\n";
-	    return res;
-	  }
-	
-	  for (i = 0; i < numMaterials1d; i++) {
-	    res += theMaterial1d[i]->sendSelf(commitTag, theChannel);
-	    if (res < 0) {
-	      opserr << "ZeroLengthVG_HG::sendSelf -- failed to send Material1d " << i << endln;
-		
-	      return res;
-	  }
-		}
-	}
-
-	return res;
-}
-
-int
-ZeroLengthVG_HG::recvSelf(int commitTag, Channel &theChannel, FEM_ObjectBroker &theBroker)
-{
-  int res = 0;
-  
-  int dataTag = this->getDbTag();
-
-  // ZeroLengthVG_HG creates an ID, receives the ID and then sets the 
-  // internal data with the data in the ID
-
-  static ID idData(7);
-
-  res += theChannel.recvID(dataTag, commitTag, idData);
-  if (res < 0) {
-    opserr << "ZeroLengthVG_HG::recvSelf -- failed to receive ID data\n";
-			    
-    return res;
-  }
-
-  res += theChannel.recvMatrix(dataTag, commitTag, transformation);
-  if (res < 0) {
-    opserr << "ZeroLengthVG_HG::recvSelf -- failed to receive transformation Matrix\n";
-			    
-    return res;
-  }
-
-  this->setTag(idData(0));
-  dimension = idData(1);
-  numDOF = idData(2);
-  connectedExternalNodes(0) = idData(4);
-  connectedExternalNodes(1) = idData(5);
-  useRayleighDamping = idData(6);
-  
-  if (idData(3) < 1) {
-    numMaterials1d = 0;
-    if (dir1d != 0) {
-      delete dir1d;
-      dir1d = 0;
-    }
-    return res;
-  }
-  else {
-    // Check that there is correct number of materials, reallocate if needed
-    if (numMaterials1d != idData(3)) {
-      int i;
-      if (theMaterial1d != 0) {
-	for (i = 0; i < numMaterials1d; i++)
-	  delete theMaterial1d[i];
-	delete [] theMaterial1d;
-	theMaterial1d = 0;
-      }
-      
-      numMaterials1d = idData(3);
-      
-      theMaterial1d = new UniaxialMaterial *[numMaterials1d];
-      if (theMaterial1d == 0) {
-	opserr << "ZeroLengthVG_HG::recvSelf -- failed to new Material1d array\n";
-	return -1;
-      }
-      
-      for (i = 0; i < numMaterials1d; i++)
-	theMaterial1d[i] = 0;
-      
-      // Allocate ID array for directions
-      if (dir1d != 0)
-	delete dir1d;
-      dir1d = new ID(numMaterials1d);
-      if (dir1d == 0) {
-	opserr << "ZeroLengthVG_HG::recvSelf -- failed to new dir ID\n";
-				
-	return -1;
-      }
-    }
-    
-    ID classTags(3*numMaterials1d);
-    res += theChannel.recvID(dataTag, commitTag, classTags);
-    if (res < 0) {
-      opserr << "ZeroLengthVG_HG::recvSelf -- failed to receive classTags ID\n";
-      return res;
-    }
-    
-    for (int i = 0; i < numMaterials1d; i++) {
-      int matClassTag = classTags(numMaterials1d+i);
-      
-      // If null, get a new one from the broker
-      if (theMaterial1d[i] == 0)
-	theMaterial1d[i] = theBroker.getNewUniaxialMaterial(matClassTag);
-      
-      // If wrong type, get a new one from the broker
-      if (theMaterial1d[i]->getClassTag() != matClassTag) {
-	delete theMaterial1d[i];
-	theMaterial1d[i] = theBroker.getNewUniaxialMaterial(matClassTag);
-      }
-      
-      // Check if either allocation failed from broker
-      if (theMaterial1d[i] == 0) {
-	opserr << "ZeroLengthVG_HG::recvSelf  -- failed to allocate new Material1d " << i << endln;
-	return -1;
-      }
-      
-      // Receive the materials
-      theMaterial1d[i]->setDbTag(classTags(i));
-      res += theMaterial1d[i]->recvSelf(commitTag, theChannel, theBroker);
-      if (res < 0) {
-	opserr << "ZeroLengthVG_HG::recvSelf  -- failed to receive new Material1d " << i << endln;
-	return res;
-      }
-      
-      // Set material directions
-      (*dir1d)(i) = classTags(2*numMaterials1d+i);
-    }
-  }
-
-  return res;
-}
-
 
 
 void

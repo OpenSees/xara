@@ -5,7 +5,6 @@
 #
 #==============================================================================
 
-target_sources(XaraCmds_Modeling PRIVATE commands.cpp)
 
 target_sources(OPS_Element
   PRIVATE
@@ -35,4 +34,5 @@ target_sources(OPS_Element
     ZeroLengthSection.h
     ZeroLengthVG_HG.h
 )
+
 target_include_directories(OPS_Element PUBLIC ${CMAKE_CURRENT_LIST_DIR})
