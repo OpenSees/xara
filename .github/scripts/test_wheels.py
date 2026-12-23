@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory(prefix="xara-wheel-tests-") as temp:
             raise
         if tag == "312":
             linux = os.environ["WHEEL_PLATFORM"] == "linux-x86_64"
-            dependencies = ["pytest", "xara", "xara_prism"]
+            dependencies = ["pytest", "xara", "xara_prism", "sdof"]
             if linux:
                 dependencies.append("jax")
             subprocess.run([str(python), "-m", "pip", "install", *dependencies], check=True, env=test_env)

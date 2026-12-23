@@ -12,7 +12,7 @@ if not all(re.fullmatch(r"[1-9][0-9]*", rid) for rid in ids) or len(ids) != len(
 platforms = {
     "linux-x86_64": "ubuntu-24.04",
     "macos-arm64": "macos-15",
-    "macos-x86_64": "macos-15-intel",
+    # "macos-x86_64": "macos-15-intel",
     "windows-x86_64": "windows-2022",
 }
 chosen = os.environ["SELECTED_PLATFORM"]
@@ -30,7 +30,7 @@ for rid in ids:
         artifacts = api(f"repos/{repo}/actions/runs/{rid}/artifacts?per_page=100&page={page}")["artifacts"]
         for artifact in artifacts:
             match = pattern.fullmatch(artifact["name"])
-            if not match:
+            if not match or match.group(1) not in platforms:
                 continue
             platform, attempt = match.groups()
             record = (int(attempt), artifact["id"], artifact)

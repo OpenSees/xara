@@ -83,9 +83,9 @@ jobs:
       working-directory: benchmarks
       run: |
         python -m pip install --upgrade pip
-        pip install pytest jax
-        pip install xara xara_prism
         XARA_BUILD=no-build pip install -e ${GITHUB_WORKSPACE} --no-deps
+        pip install -U 'xara>=0.2.0' 
+        pip install pytest jax xara_prism sdof
 
     - name: Run pytest
       working-directory: benchmarks/benchmarks

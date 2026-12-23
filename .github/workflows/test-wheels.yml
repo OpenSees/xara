@@ -15,7 +15,7 @@ on:
           - all
           - linux-x86_64
           - macos-arm64
-          - macos-x86_64
+          # - macos-x86_64
           - windows-x86_64
 
 permissions:

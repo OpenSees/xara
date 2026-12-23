@@ -51,6 +51,13 @@ jobs:
           from packaging.utils import canonicalize_name, parse_wheel_filename
           from packaging.version import Version
 
+          platforms = [
+              "linux-x86_64",
+              "macos-arm64",
+              # "macos-x86_64",
+              "windows-x86_64"
+          ]
+
           def require(condition, message):
               if not condition:
                   raise RuntimeError(message)
@@ -64,7 +71,6 @@ jobs:
           require(all(re.fullmatch(r"[1-9][0-9]*", rid) for rid in run_ids),
                   "Supply numeric test run IDs separated by commas or whitespace")
           require(len(run_ids) == len(set(run_ids)), "Each run ID should appear only once")
-          platforms = ["linux-x86_64", "macos-arm64", "macos-x86_64", "windows-x86_64"]
           pythons = ["cp310", "cp311", "cp312", "cp313"]
           expected = set(platforms)
           pattern = re.compile(
@@ -183,7 +189,7 @@ jobs:
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
               summary.write(f"Validated **{release[0]} {release[1]}**, source `{release[2]}`.\n\n")
-              summary.write("All four wheels passed smoke tests on Python 3.10–3.13 and the Python 3.12 benchmarks; non-Ubuntu runs exclude three JAX-dependent files.\n\n")
+              summary.write("All wheels passed smoke tests on Python 3.10–3.13 and the Python 3.12 benchmarks; non-Ubuntu runs exclude three JAX-dependent files.\n\n")
               summary.write("| Platform | Build run | Test run | Test attempt | Wheel |\n")
               summary.write("| --- | --- | --- | --- | --- |\n" + "\n".join(rows) + "\n")
 
