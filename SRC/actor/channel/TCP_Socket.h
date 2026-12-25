@@ -51,8 +51,8 @@ class TCP_Socket : public Channel
     
     virtual int setUpConnection();
 
-    int setNextAddress(const ChannelAddress &otherChannelAddress);
-    virtual ChannelAddress *getLastSendersAddress(){ return 0;};
+    int setNextAddress(const ChannelAddress &other);
+    virtual ChannelAddress *getLastSendersAddress() { return 0;}
 
     int sendObj(int commitTag,
 		MovableObject &theObject, 

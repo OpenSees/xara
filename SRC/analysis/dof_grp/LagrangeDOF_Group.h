@@ -30,7 +30,9 @@
 #define LagrangeDOF_Group_h
 
 #include <DOF_Group.h>
+#include <Matrix.h>
 #include <Vector.h>
+class Domain;
 class SP_Constraint;
 class MP_Constraint;
 
@@ -54,6 +56,9 @@ class LagrangeDOF_Group: public DOF_Group
     virtual const Vector &getTrialDisp();
     virtual const Vector &getTrialVel();
     virtual const Vector &getTrialAccel();
+
+    void setEigenvector(int mode, const Vector &v) override;
+    const Matrix &getEigenvectors() override;
     
     // methods to update the trial response at the nodes
     virtual void setNodeDisp(const Vector &u);
@@ -79,6 +84,8 @@ class LagrangeDOF_Group: public DOF_Group
     // we don't have a physical Node, so we need a persistent storage
     // for the lagrange multipliers so that the lagrange FE can correctly compute the residual
     Vector m_lagrange_variable;
+    const Domain *theDomain;
+    Matrix zeroModes;
 };
 #endif
 

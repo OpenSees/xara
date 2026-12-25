@@ -25,6 +25,7 @@
 // Created: 02/99
 //
 #include <LagrangeDOF_Group.h>
+#include <Domain.h>
 #include <stdlib.h>
 
 #include <Node.h>
@@ -39,6 +40,7 @@
 LagrangeDOF_Group::LagrangeDOF_Group(int tag, SP_Constraint &spPtr)
 :DOF_Group(tag, 1)
 , m_lagrange_variable(1)
+, theDomain(spPtr.getDomain())
 {
 
 }
@@ -51,6 +53,7 @@ LagrangeDOF_Group::LagrangeDOF_Group(int tag, MP_Constraint &mpPtr)
 //:DOF_Group(tag, (mpPtr.getRetainedDOFs()).Size())
 :DOF_Group(tag, (mpPtr.getConstrainedDOFs()).Size())
 , m_lagrange_variable(mpPtr.getConstrainedDOFs().Size())
+, theDomain(mpPtr.getDomain())
 {
 
 }
@@ -61,10 +64,25 @@ LagrangeDOF_Group::~LagrangeDOF_Group()
 
 }    
 
+void
+LagrangeDOF_Group::setEigenvector(int, const Vector &)
+{
+
+}
+
+const Matrix &
+LagrangeDOF_Group::getEigenvectors()
+{
+    const int numModes = theDomain ? theDomain->getNumEigenvalues() : 0;
+    zeroModes.resize(getNumDOF(), numModes);
+    zeroModes.Zero();
+    return zeroModes;
+}
+
 const Matrix &
 LagrangeDOF_Group::getTangent(Integrator *theIntegrator)
 {
-    // does nothing - the Lagrange FE_Elements provide coeffs to tangent
+    // do nothing, the FE_Elements provide coeffs to tangent
     if (tangent == nullptr) {
         int numDOF = this->getNumDOF();
         tangent = new Matrix(numDOF,numDOF);
@@ -78,7 +96,7 @@ LagrangeDOF_Group::getTangent(Integrator *theIntegrator)
 const Vector &
 LagrangeDOF_Group::getUnbalance(Integrator *theIntegrator)
 {
-    // does nothing - the Lagrange FE_Elements provide residual 
+    // do nothing; the FE_Elements provide residual 
     unbalance->Zero();
     return *unbalance;
 }
