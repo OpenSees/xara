@@ -1,20 +1,23 @@
 #===----------------------------------------------------------------------===//
 #
 #                                   xara
-#                              https://xara.so
+#                             https://xara.dev
 #
 #===----------------------------------------------------------------------===//
 #
 # Copyright (c) 2025, OpenSees/Xara Developers
 # All rights reserved.  No warranty, explicit or implicit, is provided.
 #
-# This source code is licensed under the BSD 2-Clause License.
-# See LICENSE file or https://opensource.org/licenses/BSD-2-Clause
+# SPDX-License-Identifier: BSD-2-Clause
 #
 #===----------------------------------------------------------------------===//
 
 target_link_libraries(XaraCmds_Modeling PRIVATE Xara_InterpreterCore)
 
+
+target_sources(OPS_Transform PRIVATE transform/FrameTransformBuilder.cpp)
+
+target_compile_options(OPS_Transform PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/bigobj>")
 
 # Template heavy commands require /bigobj on MSVC to avoid "fatal error C1128"
 target_compile_options(XaraCmds_Modeling 
@@ -27,26 +30,26 @@ PRIVATE
 
 target_sources(XaraCmds_Modeling 
 PRIVATE
-    element.cpp
-    response.cpp
-    geomTransf.cpp
+  element.cpp
+  response.cpp
+  geomTransf.cpp
 
-    model.cpp
-    nodes.cpp
-    constraint.cpp
-    
-    section.cpp
-    section/fiber.cpp
-    "section/shell.cpp"
-    "section/plane.cpp"
-    "section/frame.cpp"
-    "section/truss.cpp"
+  model.cpp
+  nodes.cpp
+  constraint.cpp
+  
+  section.cpp
+  section/fiber.cpp
+  section/shell.cpp
+  section/plane.cpp
+  section/frame.cpp
+  section/truss.cpp
 
-    "printing.cpp"
+  printing.cpp
 
-    "utilities/blockND.cpp"
-    "utilities/Block2D.cpp"
-    "utilities/Block3D.cpp"
+  utilities/blockND.cpp
+  utilities/Block2D.cpp
+  utilities/Block3D.cpp
 )
 
 

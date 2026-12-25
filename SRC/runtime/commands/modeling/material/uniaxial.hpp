@@ -1,15 +1,14 @@
 //===----------------------------------------------------------------------===//
 //
 //                                   xara
-//                              https://xara.so
+//                             https://xara.dev
 //
 //===----------------------------------------------------------------------===//
 //
 // Copyright (c) 2025, OpenSees/Xara Developers
 // All rights reserved.  No warranty, explicit or implicit, is provided.
 //
-// This source code is licensed under the BSD 2-Clause License.
-// See LICENSE file or https://opensource.org/licenses/BSD-2-Clause
+// SPDX-License-Identifier: BSD-2-Clause
 //
 //===----------------------------------------------------------------------===//
 //
@@ -136,7 +135,7 @@ extern Tcl_CmdProc Create_OOHystereticMaterial;
 
 #if 0
 const char** DeprecatedUniaxialMaterials {
-  {"Bilin02", "This material is superceded by \"IMKBilin\" and \"HystereticSM\""},
+  {"Bilin02", "This material is superceded by \"IMKBilin\" and \"Hysteretic\""},
   {"CFSSSWP", ""},
   {"CFSWSWP", ""},
   {"APDVFD",  ""},
@@ -210,6 +209,9 @@ dispatch(ClientData clientData, Tcl_Interp* interp, ArgSize argc, G3_Char** cons
   ModelRegistry *builder = static_cast<ModelRegistry*>(clientData);
   G3_Runtime *rt = G3_getRuntime(interp);
   UniaxialMaterial* theMaterial = (UniaxialMaterial*)fn( rt, argc, argv );
+
+  if (theMaterial == nullptr)
+    return TCL_ERROR;
 
   if (builder->addTaggedObject<UniaxialMaterial>(*theMaterial) != TCL_OK) {
     opserr << OpenSees::PromptValueError << "Failed to add UniaxialMaterial to the model builder.\n";
@@ -364,8 +366,8 @@ UniaxialLibrary {
     {"Parallel",               dispatch<TclCommand_newParallelMaterial>},
     {"Ratchet",                dispatch<OPS_Ratchet>                   },
     {"Fatigue",                dispatch<TclCommand_newFatigueMaterial> },
-    {"UniaxialDamage",         dispatch<TclCommand_newFedeasUniaxialDamage>},
-    {"FedeasUniaxialDamage",   dispatch<TclCommand_newFedeasUniaxialDamage>},
+    {"UniaxialDamage",         TclCommand_newFedeasUniaxialDamage      },
+    {"FedeasUniaxialDamage",   TclCommand_newFedeasUniaxialDamage      },
   
 // Other
     {"GNG",                  dispatch<OPS_GNGMaterial>                 },

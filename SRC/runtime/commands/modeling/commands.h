@@ -1,15 +1,14 @@
 //===----------------------------------------------------------------------===//
 //
 //                                   xara
-//                              https://xara.so
+//                             https://xara.dev
 //
 //===----------------------------------------------------------------------===//
 //
 // Copyright (c) 2025, OpenSees/Xara Developers
 // All rights reserved.  No warranty, explicit or implicit, is provided.
 //
-// This source code is licensed under the BSD 2-Clause License.
-// See LICENSE file or https://opensource.org/licenses/BSD-2-Clause
+// SPDX-License-Identifier: BSD-2-Clause
 //
 //===----------------------------------------------------------------------===//
 //
@@ -39,8 +38,8 @@ extern Tcl_CmdProc  XaraCmd_geomTransf;
 extern Tcl_CmdProc  XaraCmd_element;
 
 // blockND.cpp
-extern Tcl_CmdProc      XaraCmd_block2D;
-extern Tcl_CmdProc      XaraCmd_block3D;
+extern Tcl_CmdProc  XaraCmd_block2D;
+extern Tcl_CmdProc  XaraCmd_block3D;
 
 // uniaxial.cpp
 extern Tcl_CmdProc  XaraCmd_uniaxialMaterial;
@@ -211,10 +210,6 @@ constexpr ModelBuilderCommands[] =  {
   {"updateMaterials",     TclCommand_UpdateMaterials},
 #endif
 
-#if 0
-// command for updating properties of soil materials, by ZHY
-   {"updateParameter", TclCommand_UpdateParameter},
-#endif
 #ifdef XARA_ENABLE_CUDA
   {"cuda", XaraCmd_cuda},
 #endif
@@ -230,8 +225,7 @@ Tcl_CmdProc TclCommand_doTzSimple1Gen;
 
 // Added by Prishati Raychowdhury (UCSD)
 Tcl_CmdProc BasicModelBuilder_doShallowFoundationGen;
-// End PRC
-//Leo
+
 Tcl_CmdProc BasicModelBuilder_addRemoHFiber;
 Tcl_CmdProc TclCommand_addStiffnessDegradation;
 Tcl_CmdProc TclCommand_addUnloadingRule;

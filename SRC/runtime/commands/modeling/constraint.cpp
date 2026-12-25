@@ -1,15 +1,14 @@
 //===----------------------------------------------------------------------===//
 //
 //                                   xara
-//                              https://xara.so
+//                             https://xara.dev
 //
 //===----------------------------------------------------------------------===//
 //
 // Copyright (c) 2025, OpenSees/Xara Developers
 // All rights reserved.  No warranty, explicit or implicit, is provided.
 //
-// This source code is licensed under the BSD 2-Clause License.
-// See LICENSE file or https://opensource.org/licenses/BSD-2-Clause
+// SPDX-License-Identifier: BSD-2-Clause
 //
 //===----------------------------------------------------------------------===//
 //
@@ -46,7 +45,7 @@ XaraCmd_fix(ClientData clientData,
   assert(clientData != nullptr);
   ModelRegistry *builder = static_cast<ModelRegistry*>(clientData);
 
-  Domain *theTclDomain = builder->getDomain();
+  Domain *domain = builder->getDomain();
 
   if (argc < 3) {
     opserr << OpenSees::PromptValueError
@@ -80,7 +79,7 @@ XaraCmd_fix(ClientData clientData,
     SP_Constraint *theSP = new SP_Constraint(tag, dof-1, 0.0, true, true);
 
     // add it to the domain
-    if (theTclDomain->addSP_Constraint(theSP) == false) {
+    if (domain->addSP_Constraint(theSP) == false) {
       opserr << OpenSees::PromptValueError 
              << "failed to fix node; node may already be constrained\n";
       delete theSP;
@@ -123,7 +122,7 @@ XaraCmd_fix(ClientData clientData,
       SP_Constraint *theSP = new SP_Constraint(tag, i, 0.0, true, true);
 
       // add it to the domain
-      if (theTclDomain->addSP_Constraint(theSP) == false) {
+      if (domain->addSP_Constraint(theSP) == false) {
         opserr << OpenSees::PromptValueError 
                << "could not add SP_Constraint to domain using fix "
                   "command - node may already be constrained\n";
@@ -315,7 +314,7 @@ TclCommand_addSP(ClientData clientData, Tcl_Interp *interp, ArgSize argc,
 {
   assert(clientData != nullptr);
   ModelRegistry* builder = static_cast<ModelRegistry*>(clientData);
-  Domain *theTclDomain = builder->getDomain();
+  Domain *domain = builder->getDomain();
 
   if (argc > 1 && (strcmp(argv[1], "remove") == 0)) {
     if (argc < 3) {
@@ -332,7 +331,7 @@ TclCommand_addSP(ClientData clientData, Tcl_Interp *interp, ArgSize argc,
                << OpenSees::SignalMessageEnd;
         return TCL_ERROR;
       }
-      SP_Constraint *theSPconstraint = theTclDomain->removeSP_Constraint(tag);
+      SP_Constraint *theSPconstraint = domain->removeSP_Constraint(tag);
       if (theSPconstraint != nullptr) {
         delete theSPconstraint;
       }
@@ -362,7 +361,7 @@ TclCommand_addSP(ClientData clientData, Tcl_Interp *interp, ArgSize argc,
       }
       dofTag--; // one for C++ indexing of dof
 
-      theTclDomain->removeSP_Constraint(nodeTag, dofTag, patternTag);
+      domain->removeSP_Constraint(nodeTag, dofTag, patternTag);
 
     }
     return TCL_OK;
@@ -450,12 +449,12 @@ TclCommand_addSP(ClientData clientData, Tcl_Interp *interp, ArgSize argc,
     loadPatternTag = theTclLoadPattern->getTag();
   }
 
-  // LoadPattern *thePattern = theTclDomain->getLoadPattern(loadPatternTag);
+  // LoadPattern *thePattern = domain->getLoadPattern(loadPatternTag);
 
   // create a homogeneous constraint
   SP_Constraint *theSP = new SP_Constraint(nodeId, dofId, value, isSpConst, retZeroInit);
 
-  if (theTclDomain->addSP_Constraint(theSP, loadPatternTag) == false) {
+  if (domain->addSP_Constraint(theSP, loadPatternTag) == false) {
     opserr << OpenSees::PromptValueError << "could not add SP_Constraint to domain ";
     delete theSP;
     return TCL_ERROR;
@@ -469,7 +468,7 @@ TclCommand_addEqualDOF_MP(ClientData clientData, Tcl_Interp *interp,
                                 ArgSize argc, TCL_Char ** const argv)
 {
     ModelRegistry *builder = static_cast<ModelRegistry*>(clientData);
-    Domain     *theTclDomain   = builder->getDomain();
+    Domain     *domain   = builder->getDomain();
 
 
     // Check number of arguments
@@ -526,7 +525,7 @@ TclCommand_addEqualDOF_MP(ClientData clientData, Tcl_Interp *interp,
     MP_Constraint *theMP = new MP_Constraint(RnodeID, CnodeID, Ccr, rcDOF, rcDOF);
 
     // Add the multi-point constraint to the domain
-    if (theTclDomain->addMP_Constraint(theMP) == false) {
+    if (domain->addMP_Constraint(theMP) == false) {
       opserr << OpenSees::PromptValueError << "could not add equalDOF MP_Constraint to domain ";
       delete theMP;
       return TCL_ERROR;
@@ -789,7 +788,7 @@ TclCommand_addEqualDOF_MP_Mixed(ClientData clientData, Tcl_Interp *interp,
   MP_Constraint *theMP = new MP_Constraint (RnodeID, CnodeID, Ccr, cDOF, rDOF); 
 
   // Add the multi-point constraint to the domain
-  if (theTclDomain->addMP_Constraint (theMP) == false) {
+  if (domain->addMP_Constraint (theMP) == false) {
     opserr << OpenSees::PromptValueError << "could not add equalDOF MP_Constraint to domain ";
     delete theMP;
     return TCL_ERROR;

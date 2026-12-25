@@ -17,10 +17,7 @@
 **   Filip C. Filippou (filippou@ce.berkeley.edu)                     **
 **                                                                    **
 ** ****************************************************************** */
-                                                                        
-#ifndef Steel01_h
-#define Steel01_h
-
+//
 // Written: MHS 
 // Created: 06/99
 // Revision: A
@@ -29,6 +26,7 @@
 // Steel01.h
 // 
 //
+#pragma once
 #include <UniaxialMaterial.h>
 
 
@@ -52,7 +50,7 @@ class Steel01 : public UniaxialMaterial
     double getStrain();              
     double getStress();
     double getTangent();
-    double getInitialTangent() {return E0;};
+    double getInitialTangent() {return E0;}
 
     int commitState();
     int revertToLastCommit();    
@@ -61,8 +59,6 @@ class Steel01 : public UniaxialMaterial
     UniaxialMaterial *getCopy();
     double getRho() override { return density; }
     
-    int sendSelf(int commitTag, Channel &);  
-    int recvSelf(int commitTag, Channel &, FEM_ObjectBroker &);    
     
     void Print(OPS_Stream &s, int flag);
     
@@ -74,7 +70,7 @@ class Steel01 : public UniaxialMaterial
     double getInitialTangentSensitivity(int gradIndex);
     int    commitSensitivity        (double strainGradient, int gradIndex, int numGrads);
 
-	// by SAJalali
+
 	virtual double getEnergy() { return Energy; }
 
  private:
@@ -88,7 +84,7 @@ class Steel01 : public UniaxialMaterial
     double a4;      // a1 through a4 are coefficients for isotropic hardening
     double density; // mass per unit volume
     
-	double Energy;	//by SAJalali
+	double Energy;
 
     /*** CONVERGED History Variables ***/
     double CminStrain;  // Minimum strain in compression
@@ -115,19 +111,15 @@ class Steel01 : public UniaxialMaterial
     /*** TRIAL State Variables ***/
     double Tstrain;
     double Tstress;
-    double Ttangent; // Not really a state variable, but declared here
-                     // for convenience
+    double Ttangent;
 
     // Calculates the trial state variables based on the trial strain
-    void determineTrialState (double dStrain);
+    void determineTrialState(double dStrain);
 
     // Determines if a load reversal has occurred based on the trial strain
-    void detectLoadReversal (double dStrain);
+    void detectLoadReversal(double dStrain);
 
-// AddingSensitivity:BEGIN //////////////////////////////////////////
+    // Sensitivity
     int parameterID;
 	Matrix *SHVs;
-// AddingSensitivity:END ///////////////////////////////////////////
 };
-
-#endif

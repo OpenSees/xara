@@ -33,7 +33,6 @@
 #include <Steel01.h>
 #include <Vector.h>
 #include <Matrix.h>
-#include <Channel.h>
 #include <Information.h>
 #include <Parameter.h>
 
@@ -69,13 +68,14 @@ Steel01::Steel01():UniaxialMaterial(0,MAT_TAG_Steel01),
   SHVs = 0;
 }
 
-Steel01::~Steel01 ()
+Steel01::~Steel01()
 {
   if (SHVs != 0) 
       delete SHVs;
 }
 
-int Steel01::setTrialStrain (double strain, double strainRate)
+int 
+Steel01::setTrialStrain(double strain, double strainRate)
 {
    // Reset history variables to last converged state
    TminStrain = CminStrain;
@@ -132,77 +132,78 @@ Steel01::setTrial(double strain, double &stress, double &tangent, double strainR
    return 0;
 }
 
-void Steel01::determineTrialState (double dStrain)
+void 
+Steel01::determineTrialState(double dStrain)
 {
-      double fyOneMinusB = fy * (1.0 - b);
+   double fyOneMinusB = fy * (1.0 - b);
 
-      double Esh = b*E0;
-      double epsy = fy/E0;
+   double Esh = b*E0;
+   double epsy = fy/E0;
 
-      double c1 = Esh*Tstrain;
-      double c2 = TshiftN*fyOneMinusB;
-      double c3 = TshiftP*fyOneMinusB;
-      double c = Cstress + E0*dStrain;
+   double c1 = Esh*Tstrain;
+   double c2 = TshiftN*fyOneMinusB;
+   double c3 = TshiftP*fyOneMinusB;
+   double c = Cstress + E0*dStrain;
 
-      /**********************************************************
-         removal of the following lines due to problems with
-         optimization may be required (e.g. on gnucc compiler
-         with optimization turned on & -ffloat-store option not
-         used) .. replace them with line that follows but which 
-         now requires 2 function calls to achieve same result !!
-      ************************************************************/
+   /**********************************************************
+      removal of the following lines due to problems with
+      optimization may be required (e.g. on gnucc compiler
+      with optimization turned on & -ffloat-store option not
+      used) .. replace them with line that follows but which 
+      now requires 2 function calls to achieve same result !!
+   ************************************************************/
 
-      double c1c3 = c1 + c3;
-      if (c1c3 < c)
-         Tstress = c1c3;
+   double c1c3 = c1 + c3;
+   if (c1c3 < c)
+      Tstress = c1c3;
+   else
+      Tstress = c;
+
+   double c1c2 = c1-c2;
+
+   if (c1c2 > Tstress)
+      Tstress = c1c2;
+
+   /* ***********************************************************
+   and replace them with:
+
+   Tstress = fmax((c1-c2), fmin((c1+c3),c));
+   **************************************************************/
+
+   if (fabs(Tstress-c) < DBL_EPSILON)
+      Ttangent = E0;
+   else
+      Ttangent = Esh;
+
+   //
+   // Determine if a load reversal has occurred due to the trial strain
+   //
+
+   // Determine initial loading condition
+   if (Tloading == 0 && dStrain != 0.0) {
+      if (dStrain > 0.0)
+         Tloading = 1;
       else
-         Tstress = c;
+         Tloading = -1;
+   }
 
-      double c1c2 = c1-c2;
+   // Transition from loading to unloading, i.e. positive strain increment
+   // to negative strain increment
+   if (Tloading == 1 && dStrain < 0.0) {
+      Tloading = -1;
+      if (Cstrain > TmaxStrain)
+         TmaxStrain = Cstrain;
+      TshiftN = 1 + a1*pow((TmaxStrain-TminStrain)/(2.0*a2*epsy),0.8);
+   }
 
-      if (c1c2 > Tstress)
-         Tstress = c1c2;
-
-      /* ***********************************************************
-      and replace them with:
-
-      Tstress = fmax((c1-c2), fmin((c1+c3),c));
-      **************************************************************/
-
-      if (fabs(Tstress-c) < DBL_EPSILON)
-         Ttangent = E0;
-      else
-         Ttangent = Esh;
-
-      //
-      // Determine if a load reversal has occurred due to the trial strain
-      //
-
-      // Determine initial loading condition
-      if (Tloading == 0 && dStrain != 0.0) {
-        if (dStrain > 0.0)
-          Tloading = 1;
-        else
-          Tloading = -1;
-      }
-
-      // Transition from loading to unloading, i.e. positive strain increment
-      // to negative strain increment
-      if (Tloading == 1 && dStrain < 0.0) {
-	  Tloading = -1;
-	  if (Cstrain > TmaxStrain)
-	    TmaxStrain = Cstrain;
-	  TshiftN = 1 + a1*pow((TmaxStrain-TminStrain)/(2.0*a2*epsy),0.8);
-      }
-
-      // Transition from unloading to loading, i.e. negative strain increment
-      // to positive strain increment
-      if (Tloading == -1 && dStrain > 0.0) {
-	  Tloading = 1;
-	  if (Cstrain < TminStrain)
-	    TminStrain = Cstrain;
-	  TshiftP = 1 + a3*pow((TmaxStrain-TminStrain)/(2.0*a4*epsy),0.8);
-      }
+   // Transition from unloading to loading, i.e. negative strain increment
+   // to positive strain increment
+   if (Tloading == -1 && dStrain > 0.0) {
+      Tloading = 1;
+      if (Cstrain < TminStrain)
+         TminStrain = Cstrain;
+      TshiftP = 1 + a3*pow((TmaxStrain-TminStrain)/(2.0*a4*epsy),0.8);
+   }
 }
 
 void
@@ -358,94 +359,6 @@ UniaxialMaterial* Steel01::getCopy ()
    return theCopy;
 }
 
-int Steel01::sendSelf (int commitTag, Channel& theChannel)
-{
-   int res = 0;
-   static Vector data(16);
-   data(0) = this->getTag();
-
-   // Material properties
-   data(1) = fy;
-   data(2) = E0;
-   data(3) = b;
-   data(4) = a1;
-   data(5) = a2;
-   data(6) = a3;
-   data(7) = a4;
-
-   // History variables from last converged state
-   data(8) = CminStrain;
-   data(9) = CmaxStrain;
-   data(10) = CshiftP;
-   data(11) = CshiftN;
-   data(12) = Cloading;
-
-   // State variables from last converged state
-   data(13) = Cstrain;
-   data(14) = Cstress;
-   data(15) = Ctangent;
-
-   // Data is only sent after convergence, so no trial variables
-   // need to be sent through data vector
-
-   res = theChannel.sendVector(this->getDbTag(), commitTag, data);
-   if (res < 0) 
-      opserr << "Steel01::sendSelf() - failed to send data\n";
-
-   return res;
-}
-
-int
-Steel01::recvSelf(int commitTag, Channel& theChannel, FEM_ObjectBroker& theBroker)
-{
-   int res = 0;
-   static Vector data(16);
-   res = theChannel.recvVector(this->getDbTag(), commitTag, data);
-  
-   if (res < 0) {
-      opserr << "Steel01::recvSelf() - failed to receive data\n";
-      this->setTag(0);      
-   }
-   else {
-      this->setTag(int(data(0)));
-
-      // Material properties
-      fy = data(1);
-      E0 = data(2);
-      b = data(3);
-      a1 = data(4);
-      a2 = data(5);
-      a3 = data(6);
-      a4 = data(7);
-
-      // History variables from last converged state
-      CminStrain = data(8);
-      CmaxStrain = data(9);
-      CshiftP = data(10);
-      CshiftN = data(11);
-      Cloading = int(data(12));
-
-      // Copy converged history values into trial values since data is only
-      // sent (received) after convergence
-      TminStrain = CminStrain;
-      TmaxStrain = CmaxStrain;
-      TshiftP = CshiftP;
-      TshiftN = CshiftN;
-      Tloading = Cloading;
-
-      // State variables from last converged state
-      Cstrain = data(13);
-      Cstress = data(14);
-      Ctangent = data(15);      
-
-      // Copy converged state values into trial values
-      Tstrain = Cstrain;
-      Tstress = Cstress;
-      Ttangent = Ctangent;
-   }
-    
-   return res;
-}
 
 void
 Steel01::Print(OPS_Stream& s, int flag)

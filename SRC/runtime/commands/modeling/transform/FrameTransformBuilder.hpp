@@ -1,21 +1,23 @@
 //===----------------------------------------------------------------------===//
 //
 //                                   xara
-//                              https://xara.so
+//                             https://xara.dev
 //
 //===----------------------------------------------------------------------===//
 //
 // Copyright (c) 2025, OpenSees/Xara Developers
 // All rights reserved.  No warranty, explicit or implicit, is provided.
 //
-// This source code is licensed under the BSD 2-Clause License.
-// See LICENSE file or https://opensource.org/licenses/BSD-2-Clause
+// SPDX-License-Identifier: BSD-2-Clause
 //
 //===----------------------------------------------------------------------===//
 //
 // Written: Claudio M. Perez
 //
 #pragma once
+#include <array>
+#include <cstdio>
+#include <iterator>
 #include <map>
 #include <TaggedObject.h>
 #include <VectorND.h>
@@ -23,20 +25,6 @@
 #include <Rotations.h>
 
 #include <FrameTransform.h>
-#include <LinearFrameTransf.h>
-#include <SouzaFrameTransf.h>
-#include <PDeltaFrameTransf3d.h>
-#include <EuclidFrameTransf.h>
-#include <Isometry/RankinIsometry.h>
-#include <Isometry/CrisfieldIsometry.h>
-#include <Isometry/BattiniIsometry.h>
-#include <Isometry/LinearIsometry.h>
-#include <Isometry/SphericalIsometry.h>
-#include <Isometry/IdentityIsometry.h>
-#if 0
-#include <Isometry/LinearRankin.h>
-#include <Isometry/Crisfield06.h>
-#endif 
 
 namespace OpenSees {
 
@@ -70,7 +58,7 @@ public:
       offset_flags(0),
       type(type)
     {
-      snprintf(name, sizeof(name), "%s", n);
+      std::snprintf(name, sizeof(name), "%s", n);
     }
 
     virtual ~FrameTransformBuilder() {}
@@ -78,70 +66,7 @@ public:
     template<int nn, int ndf>
     FrameTransform<nn, ndf> *
     create(int flags = 0,
-           Rotations::Parameters rotation_type = Rotations::Parameters::None
-    )
-    {
-
-      int c_flags = offset_flags;
-      if (flags)
-        c_flags |= flags;
-
-      std::array<Vector3D, nn> *offset_array = nullptr;
-      std::array<Vector3D, nn>  offset_data{};
-
-      if (offsets.size() > 0) {
-        offset_array = &offset_data;
-        for (int i = 0; i < nn; ++i) {
-          auto it = offsets.find(i+1);
-          if (it != offsets.end())
-            (*offset_array)[i] = it->second;
-        }
-      }
-
-      int tag = this->getTag();
-
-      switch (type) {          
-        case TransformType::Linear_O3:
-          return new LinearFrameTransf<nn, ndf> (tag, vz, offset_array, c_flags);
-        case TransformType::LinearIsometric_X1:
-#if 0
-          return new EuclidFrameTransf<nn, ndf, LinearRankin<nn>> (tag, vz, offset_array, c_flags, rotation_type);
-#else 
-          return new EuclidFrameTransf<nn, ndf, LinearIsometry<nn>> (tag, vz, offset_array, c_flags);
-#endif
-        case TransformType::PDelta_O3:
-        case TransformType::PDelta_X1: {
-          bool ctan = (type == TransformType::PDelta_O3) ? false : true;
-          if constexpr (nn == 2)
-            return new PDeltaFrameTransf<nn, ndf> (tag, vz, offset_array, c_flags, ctan);
-        }
-        case TransformType::Corotational_O3:
-          if constexpr (ndf == 6 && nn==2)
-            return new SouzaFrameTransf<nn, ndf> (tag, vz, offset_array, c_flags);
-          else 
-            return new EuclidFrameTransf<nn, ndf, CrisfieldIsometry<nn,false>> (tag, vz, offset_array, c_flags, rotation_type);
-
-        case TransformType::Corotational02_X1:
-          return new EuclidFrameTransf<nn, ndf, RankinIsometry<nn>> (tag, vz, offset_array, c_flags);
-        case TransformType::Corotational03_X1:
-          return new EuclidFrameTransf<nn, ndf, BattiniIsometry<nn>> (tag, vz, offset_array, c_flags);
-        case TransformType::Corotational04_X1:
-          return new EuclidFrameTransf<nn, ndf, CrisfieldIsometry<nn,true>> (tag, vz, offset_array, c_flags);
-        case TransformType::Corotational05_X1:
-          return new EuclidFrameTransf<nn, ndf, CrisfieldIsometry<nn,false>> (tag, vz, offset_array, c_flags);
-#if 0
-        case TransformType::Corotational06_X1:
-          return new EuclidFrameTransf<nn, ndf, Crisfield06<nn>> (tag, vz, offset_array, c_flags);
-#endif
-        case TransformType::Spherical_X1:
-          return new EuclidFrameTransf<nn, ndf, SphericalIsometry<nn>> (tag, vz, offset_array, c_flags, rotation_type);
-        case TransformType::Identity_X1:
-          return new EuclidFrameTransf<nn, ndf, IdentityIsometry<nn>> (tag, vz, offset_array, c_flags, rotation_type);
-        default:
-          return nullptr;
-      }
-    }
-
+           Rotations::Parameters rotation_type = Rotations::Parameters::None);
 
     void 
     Print(OPS_Stream&s, int flag) override
