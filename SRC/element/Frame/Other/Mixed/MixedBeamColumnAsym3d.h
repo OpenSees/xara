@@ -28,17 +28,15 @@
 // References:
 // Du, X., & Hajjar, J. F. (2021). Three-dimensional nonlinear mixed 6-DOF beam element 
 // for thin-walled members. Thin-Walled Structures, 164, 107817. 
-
-#ifndef MixedBeamColumnAsym3d_h
-#define MixedBeamColumnAsym3d_h
-
+//
 // Written: Mark D. Denavit, University of Illinois at Urbana-Champaign
 //
 // Description: This file contains the interface for the MixedBeamColumnAsym3d class.
 // It defines the class interface and the class attributes.
 //
 // What: "@(#) MixedBeamColumnAsym3d.h, revA"
-
+//
+#pragma once
 #include <Element.h>
 #include <Matrix.h>
 #include <Vector.h>
@@ -46,14 +44,13 @@
 #include <CrdTransf.h>
 
 class Node;
-class Channel;
 class Response;
 class BeamIntegration;
 class SectionForceDeformation;
 
 class MixedBeamColumnAsym3d : public Element
 {
-  public:
+public:
     // constructors
     MixedBeamColumnAsym3d (int tag, int nodeI, int nodeJ,
             int numSections, 
@@ -89,21 +86,19 @@ class MixedBeamColumnAsym3d : public Element
     const Matrix &getDamp();
 
     void zeroLoad();
-    int addLoad(ElementalLoad *theLoad, double loadFactor);
+    int addLoad(ElementalLoad *, double loadFactor);
 
     const Vector &getResistingForce();
     const Vector &getResistingForceIncInertia();
 
     // public methods for output
-    int sendSelf(int cTag, Channel &theChannel);
-    int recvSelf(int cTag, Channel &theChannel, FEM_ObjectBroker &theBroker);
     void Print(OPS_Stream &s, int flag);
 
     Response* setResponse(const char **argv, int argc, OPS_Stream &output);
-    int getResponse(int responseID, Information &eleInfo);
+    int getResponse(int responseID, Information &);
 
 
-  private:
+private:
     // Private Functions - Shape Functions
     Matrix getNld_hat(int sec, const Vector &v, double L, bool geomLinear);
     Vector getd_hat(int sec, const Vector &v, double L, bool geomLinear);
@@ -193,6 +188,3 @@ class MixedBeamColumnAsym3d : public Element
 	enum { NEGD = 12 };        // number of element global dof's
 	enum { NEBD = 6 };         // number of element dof's in the basic system
 };
-
-#endif
-

@@ -26,6 +26,45 @@
 // Du, X., & Hajjar, J. F. (2021). Three-dimensional nonlinear mixed 6-DOF beam element 
 // for thin-walled members. Thin-Walled Structures, 164, 107817. 
 //
+
+
+// Documentation: Three Dimensional Mixed Beam Column Element
+// element MixedBeamColumnAsym3d $tag $iNode $jNode $numIntgrPts $secTag $transfTag <-mass $massDens>
+//   <-integration $intType> <-doRayleigh $rFlag> <-geomLinear>
+//
+// Required Input Parameters:
+//   $tag                   integer tag identifying the element
+//   $iNode, $jNode         end nodes
+//   $numIntgrPts           number of integration points along the element length
+//   $secTag                identifier for previously-defined section object
+//   $transfTag             identifier for previously-defined coordinate-transformation (CrdTransf) object
+//
+// Optional Input:
+//   -mass $massDens
+//       $massDens          element mass density (per unit length), from which a lumped-mass matrix is formed (optional, default=0.0)
+//   -integration $intType
+//       $intType           numerical integration type, options are Lobotto, Legendre, Radau, NewtonCotes, Trapezoidal (optional, default= Lobotto)
+//   -doRayleigh $rFlag
+//       $rFlag             optional, default = 1
+//                              rFlag = 0 no rayleigh damping
+//                              rFlag = 1 include rayleigh damping (default)
+//   -geomLinear            perform analysis without internal geometric nonlinearity
+//   -shearCenter $ys $zs
+//       $ys $zs            coordinates of shear center w.r.t centroid
+//
+//
+// References:
+//   1. Bulent N. Alemdar and Donald W. White, "Displacement, Flexibility, and Mixed Beam-Column Finite
+//      Element Formulations for Distributed Plasticity Analysis," Journal of Structural Engineering 131,
+//      no. 12 (December 2005): 1811-1819.
+//   2. Cenk Tort and Jerome F. Hajjar, "Mixed Finite Element for Three-Dimensional Nonlinear Dynamic
+//      Analysis of Rectangular Concrete-Filled Steel Tube Beam-Columns," Journal of Engineering Mechanics
+//      136, no. 11 (November 0, 2010): 1329-1339.
+//   3. Denavit, M. D. and Hajjar, J. F. (2010). "Nonlinear Seismic Analysis of Circular Concrete-Filled
+//      Steel Tube Members and Frames," Report No. NSEL-023, Newmark Structural Laboratory Report Series
+//      (ISSN 1940-9826), Department of Civil and Environmental Engineering, University of Illinois at
+//      Urbana-Champaign, Urbana, Illinois, March.
+//
 #include "MixedBeamColumnAsym3d.h"
 #include <BeamIntegration.h>
 #include <FrameSection.h>
@@ -40,8 +79,6 @@
 #include <Information.h>
 #include <interpolate/cbdi.h>
 #include <Domain.h>
-#include <Channel.h>
-#include <FEM_ObjectBroker.h>
 #include <math.h>
 #include <ElementResponse.h>
 #include <ElementalLoad.h>
@@ -81,61 +118,6 @@ Matrix *MixedBeamColumnAsym3d::nd2    = nullptr;
 Matrix *MixedBeamColumnAsym3d::nd1T   = nullptr;
 Matrix *MixedBeamColumnAsym3d::nd2T   = nullptr;
 
-
-/*
-
-#ifdef _USRDLL
-#include <windows.h>
-#define OPS_Export extern "C" _declspec(dllexport)
-#elif _MACOSX
-#define OPS_Export extern "C" __attribute__((visibility("default")))
-#else
-#define OPS_Export extern "C"
-#endif
-
-
-OPS_Export void localInit() {
-  OPS_Error("MixedBeamColumnAsym3d element \nWritten by Mark D. Denavit, University of Illinois at Urbana-Champaign\n", 1);
-}
-*/
-
-// Documentation: Three Dimensional Mixed Beam Column Element
-// element MixedBeamColumnAsym3d $tag $iNode $jNode $numIntgrPts $secTag $transfTag <-mass $massDens>
-//   <-integration $intType> <-doRayleigh $rFlag> <-geomLinear>
-//
-// Required Input Parameters:
-//   $tag                   integer tag identifying the element
-//   $iNode, $jNode         end nodes
-//   $numIntgrPts           number of integration points along the element length
-//   $secTag                identifier for previously-defined section object
-//   $transfTag             identifier for previously-defined coordinate-transformation (CrdTransf) object
-//
-// Optional Input:
-//   -mass $massDens
-//       $massDens          element mass density (per unit length), from which a lumped-mass matrix is formed (optional, default=0.0)
-//   -integration $intType
-//       $intType           numerical integration type, options are Lobotto, Legendre, Radau, NewtonCotes, Trapezoidal (optional, default= Lobotto)
-//   -doRayleigh $rFlag
-//       $rFlag             optional, default = 1
-//                              rFlag = 0 no rayleigh damping
-//                              rFlag = 1 include rayleigh damping (default)
-//   -geomLinear            perform analysis without internal geometric nonlinearity
-//   -shearCenter $ys $zs
-//       $ys $zs            coordinates of shear center w.r.t centroid
-//
-//
-// References:
-//   1. Bulent N. Alemdar and Donald W. White, "Displacement, Flexibility, and Mixed Beam-Column Finite
-//      Element Formulations for Distributed Plasticity Analysis," Journal of Structural Engineering 131,
-//      no. 12 (December 2005): 1811-1819.
-//   2. Cenk Tort and Jerome F. Hajjar, "Mixed Finite Element for Three-Dimensional Nonlinear Dynamic
-//      Analysis of Rectangular Concrete-Filled Steel Tube Beam-Columns," Journal of Engineering Mechanics
-//      136, no. 11 (November 0, 2010): 1329-1339.
-//   3. Denavit, M. D. and Hajjar, J. F. (2010). "Nonlinear Seismic Analysis of Circular Concrete-Filled
-//      Steel Tube Members and Frames," Report No. NSEL-023, Newmark Structural Laboratory Report Series
-//      (ISSN 1940-9826), Department of Civil and Environmental Engineering, University of Illinois at
-//      Urbana-Champaign, Urbana, Illinois, March.
-//
 
 #include <elementAPI.h>
 void * OPS_ADD_RUNTIME_VPV(OPS_MixedBeamColumnAsym3d)
@@ -216,12 +198,12 @@ void * OPS_ADD_RUNTIME_VPV(OPS_MixedBeamColumnAsym3d)
   const ID& secTags = theRule->getSectionTags();
   SectionForceDeformation** sections = new SectionForceDeformation * [secTags.Size()];
   for (int i = 0; i < secTags.Size(); i++) {
-      sections[i] = (SectionForceDeformation*)(G3_getSafeBuilder(rt)->getTypedObject<FrameSection>(secTags(i)));
-      if (sections[i] == 0) {
-          opserr << "section " << secTags(i) << "not found\n";
-          delete[] sections;
-          return 0;
-      }
+    sections[i] = (SectionForceDeformation*)(G3_getSafeBuilder(rt)->getTypedObject<FrameSection>(secTags(i)));
+    if (sections[i] == 0) {
+        opserr << "section " << secTags(i) << "not found\n";
+        delete[] sections;
+        return 0;
+    }
   }
 
   Element* theEle = new MixedBeamColumnAsym3d(iData[0], iData[1], iData[2], secTags.Size(), sections,
@@ -666,23 +648,33 @@ MixedBeamColumnAsym3d::~MixedBeamColumnAsym3d() {
 	  delete[] sectionForceShapeFcn;
 }
 
-int MixedBeamColumnAsym3d::getNumExternalNodes(void) const {
-   return 2;
+int 
+MixedBeamColumnAsym3d::getNumExternalNodes() const 
+{
+  return 2;
 }
 
-const ID & MixedBeamColumnAsym3d::getExternalNodes(void) {
-   return connectedExternalNodes;
+const ID & 
+MixedBeamColumnAsym3d::getExternalNodes() 
+{
+  return connectedExternalNodes;
 }
 
-Node ** MixedBeamColumnAsym3d::getNodePtrs(void) {
-   return theNodes;
+Node ** 
+MixedBeamColumnAsym3d::getNodePtrs() 
+{
+  return theNodes;
 }
 
-int MixedBeamColumnAsym3d::getNumDOF(void) {
-   return NEGD;
+int
+MixedBeamColumnAsym3d::getNumDOF() 
+{
+  return NEGD;
 }
 
-void MixedBeamColumnAsym3d::setDomain(Domain *theDomain) {
+void 
+MixedBeamColumnAsym3d::setDomain(Domain *theDomain) 
+{
 
   // check Domain is not null - invoked when object removed from a domain
   if (theDomain == 0) {
@@ -739,7 +731,9 @@ void MixedBeamColumnAsym3d::setDomain(Domain *theDomain) {
 
 }
 
-int MixedBeamColumnAsym3d::commitState() {
+int 
+MixedBeamColumnAsym3d::commitState() 
+{
   int err = 0; // error flag
   int i = 0; // integer for loops
 
@@ -782,7 +776,9 @@ int MixedBeamColumnAsym3d::commitState() {
 }
 
 
-int MixedBeamColumnAsym3d::revertToLastCommit() {
+int 
+MixedBeamColumnAsym3d::revertToLastCommit() 
+{
   int err;
   int i = 0;
 
@@ -819,7 +815,8 @@ int MixedBeamColumnAsym3d::revertToLastCommit() {
 }
 
 
-int MixedBeamColumnAsym3d::revertToStart()
+int 
+MixedBeamColumnAsym3d::revertToStart()
 {
   int err;
   int i; // for loops
@@ -983,7 +980,9 @@ int MixedBeamColumnAsym3d::revertToStart()
   return err;
 }
 
-const Matrix & MixedBeamColumnAsym3d::getInitialStiff(void) {
+const Matrix & 
+MixedBeamColumnAsym3d::getInitialStiff() 
+{
   // If things haven't be initialized, then do so
   if (initialFlag == 0) {
     this->revertToStart();
@@ -991,7 +990,9 @@ const Matrix & MixedBeamColumnAsym3d::getInitialStiff(void) {
   return *Ki;
 }
 
-const Matrix & MixedBeamColumnAsym3d::getTangentStiff(void) {
+const Matrix & 
+MixedBeamColumnAsym3d::getTangentStiff() 
+{
   // If things haven't be initialized, then do so
   if (initialFlag == 0) {
     this->revertToStart();
@@ -1026,7 +1027,9 @@ const Matrix & MixedBeamColumnAsym3d::getTangentStiff(void) {
   return crdTransf->getGlobalStiffMatrix(kr,Pr);
 }
 
-const Vector & MixedBeamColumnAsym3d::getResistingForce(void) {
+const Vector & 
+MixedBeamColumnAsym3d::getResistingForce() 
+{
   crdTransf->update();  // Will remove once we clean up the corotational 3d transformation -- MHS
 
   Matrix Tr(NEBD, NEBD); //transformation matrix from element basic system to basic reference system
@@ -1052,7 +1055,9 @@ const Vector & MixedBeamColumnAsym3d::getResistingForce(void) {
   return crdTransf->getGlobalResistingForce(Pr, p0Vec);
 }
 
-int MixedBeamColumnAsym3d::update() {
+int 
+MixedBeamColumnAsym3d::update() 
+{
 
   // If things haven't be initialized, then do so
   if (initialFlag == 0) {
@@ -1101,12 +1106,12 @@ int MixedBeamColumnAsym3d::update() {
   //Vector sectionForceShapeFcn[numSections];
   if (sectionForceShapeFcn == 0)
     sectionForceShapeFcn = new Vector[numSections];
-  for ( i = 0; i < numSections; i++ ) {
+  for (int i = 0; i < numSections; i++ ) {
     sectionForceShapeFcn[i] = Vector(NSD);
   }
 
   // Compute shape functions and their transposes
-  for ( i = 0; i < numSections; i++ ){
+  for (int i = 0; i < numSections; i++ ){
     // Shape Functions
     nldhat[i] = this->getNld_hat(i, naturalDisp, currentLength, geomLinear);
     sectionDefShapeFcn[i] = this->getd_hat(i, naturalDisp, currentLength, geomLinear);
@@ -1118,8 +1123,8 @@ int MixedBeamColumnAsym3d::update() {
     }
 
     // Transpose of shape functions
-	nd1T[i].addMatrixTranspose(0.0, nd1[i], 1.0);  //Xinlong: nd1T=nd1T*0.0+nd1'*1.0
-	nd2T[i].addMatrixTranspose(0.0, nd2[i], 1.0);
+    nd1T[i].addMatrixTranspose(0.0, nd1[i], 1.0);  //Xinlong: nd1T=nd1T*0.0+nd1'*1.0
+    nd2T[i].addMatrixTranspose(0.0, nd2[i], 1.0);
   }
 
   // Update natural force
@@ -1131,7 +1136,7 @@ int MixedBeamColumnAsym3d::update() {
 
 
   // Update sections
-  for ( i = 0; i < numSections; i++){
+  for (int i = 0; i < numSections; i++){
     // Compute section deformations
     sectionForceShapeFcn[i] = nd1[i] * naturalForce;
     if (sp != 0) {
@@ -1145,10 +1150,10 @@ int MixedBeamColumnAsym3d::update() {
     // Send section deformation to section object
     //double torsionalStrain = twist/currentLength;
     //setSectionDeformation(i,sectionDefFibers[i],torsionalStrain);
-	if (sections[i]->setTrialSectionDeformation(sectionDefFibers[i]) < 0) {
-		opserr << "MixedBeamColumnAsym3d::update() - section failed in setTrial\n";
-		return -1;
-	}
+    if (sections[i]->setTrialSectionDeformation(sectionDefFibers[i]) < 0) {
+      opserr << "MixedBeamColumnAsym3d::update() - section failed in setTrial\n";
+      return -1;
+    }
 
     // Get section force vector
     //double tempTorsionalForce;
@@ -1156,12 +1161,12 @@ int MixedBeamColumnAsym3d::update() {
     //if (i == 0) {
     //  torsionalForce = tempTorsionalForce;
     //}
-	sectionForceFibers[i] = sections[i]->getStressResultant();
+    sectionForceFibers[i] = sections[i]->getStressResultant();
 
     // Get section tangent matrix
     Matrix ks(NSD,NSD);
     //getSectionTangent(i,1,ks,GJ);
-	ks = sections[i]->getSectionTangent();
+    ks = sections[i]->getSectionTangent();
 
     // Compute section flexibility matrix
     ks.Invert(sectionFlexibility[i]);
@@ -1187,10 +1192,10 @@ int MixedBeamColumnAsym3d::update() {
   Md.Zero();
   Kg.Zero();
 
-  for( i = 0; i < numSections; i++ ){
+  for (int i = 0; i < numSections; i++ ){
     V   = V   + initialLength * wt[i] * nd1T[i] * (sectionDefShapeFcn[i] - sectionDefFibers[i] - sectionFlexibility[i] * ( sectionForceShapeFcn[i] - sectionForceFibers[i] ) );
     //for V, see my comments on Denavit's paper. Also need to be verified with Nukala and Alemdar's papers.
-	V2  = V2  + initialLength * wt[i] * nd2T[i] * (sectionDefShapeFcn[i] - sectionDefFibers[i]);
+    V2  = V2  + initialLength * wt[i] * nd2T[i] * (sectionDefShapeFcn[i] - sectionDefFibers[i]);
     G   = G   + initialLength * wt[i] * nd1T[i] * nldhat[i];
     G2  = G2  + initialLength * wt[i] * nd2T[i] * nldhat[i];
     H   = H   + initialLength * wt[i] * nd1T[i] * sectionFlexibility[i] * nd1[i];
@@ -1264,7 +1269,9 @@ int MixedBeamColumnAsym3d::update() {
   return 0;
 }
 
-const Matrix & MixedBeamColumnAsym3d::getMass(void) {
+const Matrix & 
+MixedBeamColumnAsym3d::getMass() 
+{
   theMatrix.Zero();
 
   if (rho != 0.0) {
@@ -1275,7 +1282,9 @@ const Matrix & MixedBeamColumnAsym3d::getMass(void) {
   return theMatrix;
 }
 
-const Matrix & MixedBeamColumnAsym3d::getDamp(void) {
+const Matrix & 
+MixedBeamColumnAsym3d::getDamp()
+{
   theMatrix.Zero();
 
   // Add the damping forces
@@ -1286,7 +1295,9 @@ const Matrix & MixedBeamColumnAsym3d::getDamp(void) {
   return theMatrix;
 }
 
-void MixedBeamColumnAsym3d::zeroLoad(void) {
+void 
+MixedBeamColumnAsym3d::zeroLoad() 
+{
   if (sp != 0)
     sp->Zero();
 
@@ -1297,7 +1308,9 @@ void MixedBeamColumnAsym3d::zeroLoad(void) {
   p0[4] = 0.0;
 }
 
-int MixedBeamColumnAsym3d::addLoad(ElementalLoad *theLoad, double loadFactor) {
+int 
+MixedBeamColumnAsym3d::addLoad(ElementalLoad *theLoad, double loadFactor) 
+{
 
   int type;
   const Vector &data = theLoad->getData(type, loadFactor);
@@ -1395,7 +1408,9 @@ int MixedBeamColumnAsym3d::addLoad(ElementalLoad *theLoad, double loadFactor) {
   return 0;
 }
 
-const Vector & MixedBeamColumnAsym3d::getResistingForceIncInertia() {
+const Vector & 
+MixedBeamColumnAsym3d::getResistingForceIncInertia()
+{
 
   // Compute the current resisting force
   theVector = this->getResistingForce();
@@ -1425,7 +1440,9 @@ const Vector & MixedBeamColumnAsym3d::getResistingForceIncInertia() {
 }
 
 
-void MixedBeamColumnAsym3d::Print(OPS_Stream &s, int flag) {
+void 
+MixedBeamColumnAsym3d::Print(OPS_Stream &s, int flag) 
+{
 
   if (flag == 1) {
     s << "\nElement: " << this->getTag() << " Type: MixedBeamColumnAsym3d ";
@@ -1476,8 +1493,9 @@ void MixedBeamColumnAsym3d::Print(OPS_Stream &s, int flag) {
 
 
 
-Response* MixedBeamColumnAsym3d::setResponse(const char **argv, int argc,
-                                         OPS_Stream &output) {
+Response* 
+MixedBeamColumnAsym3d::setResponse(const char **argv, int argc, OPS_Stream &output) 
+{
 
   Response *theResponse = 0;
 
@@ -1622,7 +1640,9 @@ Response* MixedBeamColumnAsym3d::setResponse(const char **argv, int argc,
 }
 
 
-int MixedBeamColumnAsym3d::getResponse(int responseID, Information &eleInfo) {
+int 
+MixedBeamColumnAsym3d::getResponse(int responseID, Information &eleInfo) 
+{
   if (responseID == 1) { // global forces
     return eleInfo.setVector(this->getResistingForce());
 
@@ -1740,7 +1760,9 @@ int MixedBeamColumnAsym3d::getResponse(int responseID, Information &eleInfo) {
   }
 }
 
-Vector MixedBeamColumnAsym3d::getd_hat(int sec, const Vector &v, double L, bool geomLinear) {
+Vector 
+MixedBeamColumnAsym3d::getd_hat(int sec, const Vector &v, double L, bool geomLinear) 
+{
   double xi[maxNumSections];
   beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1782,7 +1804,9 @@ Vector MixedBeamColumnAsym3d::getd_hat(int sec, const Vector &v, double L, bool 
   return D_hat;
 }
 
-Matrix MixedBeamColumnAsym3d::getKg(int sec, Vector P, double L) {
+Matrix 
+MixedBeamColumnAsym3d::getKg(int sec, Vector P, double L) 
+{
   double xi[maxNumSections];
   beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1805,7 +1829,7 @@ Matrix MixedBeamColumnAsym3d::getKg(int sec, Vector P, double L) {
   double ddNw2 = -ddNv2;
   double Nf1 = xi1;
 
-  //Matrix Ndeltad2-------------------------------------------------------
+  // Matrix Ndeltad2-------------------------------------------------------
   N2(0, 0) = oneOverL;
   N2(1, 1) = dNv1;
   N2(1, 2) = dNv2;
@@ -1830,7 +1854,9 @@ Matrix MixedBeamColumnAsym3d::getKg(int sec, Vector P, double L) {
   return kg;
 }
 
-Matrix MixedBeamColumnAsym3d::getMd(int sec, Vector dShapeFcn, Vector dFibers, double L) {
+Matrix 
+MixedBeamColumnAsym3d::getMd(int sec, Vector dShapeFcn, Vector dFibers, double L) 
+{
   double xi[maxNumSections];
   beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1851,7 +1877,9 @@ Matrix MixedBeamColumnAsym3d::getMd(int sec, Vector dShapeFcn, Vector dFibers, d
   return md;
 }
 
-Matrix MixedBeamColumnAsym3d::getNld_hat(int sec, const Vector &v, double L, bool geomLinear) {
+Matrix 
+MixedBeamColumnAsym3d::getNld_hat(int sec, const Vector &v, double L, bool geomLinear) 
+{
   double xi[maxNumSections];
   beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1882,12 +1910,13 @@ Matrix MixedBeamColumnAsym3d::getNld_hat(int sec, const Vector &v, double L, boo
   double df = oneOverL * v(5); //phi'
 
   if (geomLinear) {
-	  //Matrix Ndeltad1-------------------------------------------------------
+	  // Matrix Ndeltad1-------------------------------------------------------
 	  N1(0, 0) = 1.0;
 	  N1(1, 3) = 1.0;
 	  N1(2, 4) = -1.0;
-  } else {
-	  //Matrix Ndeltad1-------------------------------------------------------
+  }
+  else {
+	  // Matrix Ndeltad1-------------------------------------------------------
 	  N1(0, 0) = 1.0;
 	  N1(0, 1) = dv + zs * df;
 	  N1(0, 2) = dw - ys * df;
@@ -1919,7 +1948,10 @@ Matrix MixedBeamColumnAsym3d::getNld_hat(int sec, const Vector &v, double L, boo
   return Nld_hat;
 }
 
-Matrix MixedBeamColumnAsym3d::getNd2(int sec, double P, double L) {
+
+Matrix 
+MixedBeamColumnAsym3d::getNd2(int sec, double P, double L) 
+{
   double xi[maxNumSections];
   beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1940,7 +1972,10 @@ Matrix MixedBeamColumnAsym3d::getNd2(int sec, double P, double L) {
   return Nd2;
 }
 
-Matrix MixedBeamColumnAsym3d::getNd1(int sec, const Vector &v, double L, bool geomLinear) {
+
+Matrix 
+MixedBeamColumnAsym3d::getNd1(int sec, const Vector &v, double L, bool geomLinear) 
+{
   double xi[maxNumSections];
   beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1975,6 +2010,7 @@ Matrix MixedBeamColumnAsym3d::getNd1(int sec, const Vector &v, double L, bool ge
 
   return Nd1;
 }
+
 /*
 void MixedBeamColumnAsym3d::getSectionTangent(int sec,int type,Matrix &kSection,
                                           double &GJ) {
@@ -2124,15 +2160,3 @@ void MixedBeamColumnAsym3d::setSectionDeformation(int sec,Vector &defSection,
 }
 */
 
-int MixedBeamColumnAsym3d::sendSelf(int commitTag, Channel &theChannel) {
-  // @todo write MixedBeamColumnAsym3d::sendSelf
-  opserr << "Error: MixedBeamColumnAsym3d::sendSelf -- not yet implemented for MixedBeamColumnAsym3d element";
-  return -1;
-}
-
-int MixedBeamColumnAsym3d::recvSelf(int commitTag, Channel &theChannel,
-                                FEM_ObjectBroker &theBroker) {
-  // @todo write MixedBeamColumnAsym3d::recvSelf
-  opserr << "Error: MixedBeamColumnAsym3d::sendSelf -- not yet implemented for MixedBeamColumnAsym3d element";
-  return -1;
-}

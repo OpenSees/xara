@@ -50,14 +50,13 @@ class DispBeamColumn3d : public Element
     DispBeamColumn3d();
     ~DispBeamColumn3d();
 
-    const char *getClassType(void) const {return "DispBeamColumn3d";};
-    static constexpr const char* class_name = "DispBeamColumn3d";
+    const char *getClassType() const {return "DispBeamColumn3d";}
 
-    int getNumExternalNodes(void) const;
-    const ID &getExternalNodes(void);
-    Node **getNodePtrs(void);
+    int getNumExternalNodes() const;
+    const ID &getExternalNodes();
+    Node **getNodePtrs();
 
-    int getNumDOF(void);
+    int getNumDOF() override;
     void setDomain(Domain *theDomain);
 
     // public methods to set the state of the element    

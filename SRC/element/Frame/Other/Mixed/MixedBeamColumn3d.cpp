@@ -64,8 +64,6 @@
 #include <Information.h>
 #include <interpolate/cbdi.h>
 #include <Domain.h>
-#include <Channel.h>
-#include <FEM_ObjectBroker.h>
 #include <math.h>
 #include <ElementResponse.h>
 #include <ElementalLoad.h>
@@ -385,15 +383,14 @@ MixedBeamColumn3d::MixedBeamColumn3d():
     exit(-1);
   }
 
-  int i;
-  for ( i=0; i< MAX_NUM_SECTIONS; i++ ){
+  for (int i=0; i< MAX_NUM_SECTIONS; i++ ){
     nd1T[i] = Matrix(NDM_NATURAL,NDM_SECTION);
     nd2T[i] = Matrix(NDM_NATURAL,NDM_SECTION);
   }
-
 }
 
-MixedBeamColumn3d::~MixedBeamColumn3d() {
+MixedBeamColumn3d::~MixedBeamColumn3d() 
+{
 
   if (sections) {
     for (int i=0; i < numSections; i++) {
@@ -435,23 +432,33 @@ MixedBeamColumn3d::~MixedBeamColumn3d() {
     delete [] commitedSectionFlexibility;
 }
 
-int MixedBeamColumn3d::getNumExternalNodes(void) const {
-   return 2;
+int 
+MixedBeamColumn3d::getNumExternalNodes() const 
+{
+  return 2;
 }
 
-const ID & MixedBeamColumn3d::getExternalNodes(void) {
-   return connectedExternalNodes;
+const ID & 
+MixedBeamColumn3d::getExternalNodes() 
+{
+  return connectedExternalNodes;
 }
 
-Node ** MixedBeamColumn3d::getNodePtrs(void) {
-   return theNodes;
+Node ** 
+MixedBeamColumn3d::getNodePtrs() 
+{
+  return theNodes;
 }
 
-int MixedBeamColumn3d::getNumDOF(void) {
-   return NEGD;
+int 
+MixedBeamColumn3d::getNumDOF() 
+{
+  return NEGD;
 }
 
-void MixedBeamColumn3d::setDomain(Domain *theDomain) {
+void 
+MixedBeamColumn3d::setDomain(Domain *theDomain) 
+{
 
   // check Domain is not null - invoked when object removed from a domain
   if (theDomain == nullptr) {
@@ -508,7 +515,8 @@ void MixedBeamColumn3d::setDomain(Domain *theDomain) {
 
 }
 
-int MixedBeamColumn3d::commitState() {
+int MixedBeamColumn3d::commitState() 
+{
   int err = 0; // error flag
   int i = 0; // integer for loops
 
@@ -551,7 +559,8 @@ int MixedBeamColumn3d::commitState() {
 }
 
 
-int MixedBeamColumn3d::revertToLastCommit() 
+int 
+MixedBeamColumn3d::revertToLastCommit() 
 {
   int err;
   int i = 0;
@@ -589,7 +598,8 @@ int MixedBeamColumn3d::revertToLastCommit()
 }
 
 
-int MixedBeamColumn3d::revertToStart()
+int 
+MixedBeamColumn3d::revertToStart()
 {
   int err;
   int i,j,k; // for loops
@@ -740,7 +750,9 @@ int MixedBeamColumn3d::revertToStart()
   return err;
 }
 
-const Matrix & MixedBeamColumn3d::getInitialStiff(void) {
+const Matrix & 
+MixedBeamColumn3d::getInitialStiff() 
+{
   // If things haven't be initialized, then do so
   if (initialFlag == 0)
     this->revertToStart();
@@ -748,7 +760,9 @@ const Matrix & MixedBeamColumn3d::getInitialStiff(void) {
   return *Ki;
 }
 
-const Matrix & MixedBeamColumn3d::getTangentStiff(void) {
+const Matrix & 
+MixedBeamColumn3d::getTangentStiff() 
+{
   // If things haven't be initialized, then do so
   if (initialFlag == 0) {
     this->revertToStart();
@@ -758,13 +772,16 @@ const Matrix & MixedBeamColumn3d::getTangentStiff(void) {
   return crdTransf->getGlobalStiffMatrix(ktOpenSees,internalForceOpenSees);
 }
 
-const Vector & MixedBeamColumn3d::getResistingForce(void) {
+const Vector & 
+MixedBeamColumn3d::getResistingForce() 
+{
   // crdTransf->update();  // Will remove once we clean up the corotational 3d transformation -- MHS
   Vector p0Vec(p0, NDM_NATURAL);
   return crdTransf->getGlobalResistingForce(internalForceOpenSees, p0Vec);
 }
 
-int MixedBeamColumn3d::update()
+int 
+MixedBeamColumn3d::update()
 {
 
   // If things haven't be initialized, then do so
@@ -945,7 +962,8 @@ int MixedBeamColumn3d::update()
   Matrix K_temp(NDM_NATURAL,NDM_NATURAL);
   if (geomLinear) {
     K_temp = ( Kg + G2 + G2T - H22 ) + GMHT * Hinv * GMH;
-  } else {
+  }
+  else {
     K_temp = ( Kg + G2 + G2T - H22 ) + GMHT * Hinv * GMH;
   }
 
@@ -962,7 +980,9 @@ int MixedBeamColumn3d::update()
   return 0;
 }
 
-const Matrix & MixedBeamColumn3d::getMass(void) {
+const Matrix & 
+MixedBeamColumn3d::getMass() 
+{
   theMatrix.Zero();
 
   if (rho != 0.0) {
@@ -973,7 +993,9 @@ const Matrix & MixedBeamColumn3d::getMass(void) {
   return theMatrix;
 }
 
-const Matrix & MixedBeamColumn3d::getDamp(void) {
+const Matrix & 
+MixedBeamColumn3d::getDamp() 
+{
   theMatrix.Zero();
 
   // Add the damping forces
@@ -984,7 +1006,9 @@ const Matrix & MixedBeamColumn3d::getDamp(void) {
   return theMatrix;
 }
 
-void MixedBeamColumn3d::zeroLoad(void) {
+void 
+MixedBeamColumn3d::zeroLoad() 
+{
   if (sp != 0)
     sp->Zero();
 
@@ -995,7 +1019,9 @@ void MixedBeamColumn3d::zeroLoad(void) {
   p0[4] = 0.0;
 }
 
-int MixedBeamColumn3d::addLoad(ElementalLoad *theLoad, double loadFactor) {
+int 
+MixedBeamColumn3d::addLoad(ElementalLoad *theLoad, double loadFactor) 
+{
 
   int type;
   const Vector &data = theLoad->getData(type, loadFactor);
@@ -1092,7 +1118,9 @@ int MixedBeamColumn3d::addLoad(ElementalLoad *theLoad, double loadFactor) {
   return 0;
 }
 
-const Vector & MixedBeamColumn3d::getResistingForceIncInertia() {
+const Vector & 
+MixedBeamColumn3d::getResistingForceIncInertia() 
+{
 
   // Compute the current resisting force
   theVector = this->getResistingForce();
@@ -1122,7 +1150,9 @@ const Vector & MixedBeamColumn3d::getResistingForceIncInertia() {
 }
 
 
-void MixedBeamColumn3d::Print(OPS_Stream &s, int flag) {
+void 
+MixedBeamColumn3d::Print(OPS_Stream &s, int flag) 
+{
 
   if (flag == 1) {
     s << "\nElement: " << this->getTag() << " Type: MixedBeamColumn3d ";
@@ -1173,8 +1203,9 @@ void MixedBeamColumn3d::Print(OPS_Stream &s, int flag) {
 
 
 
-Response* MixedBeamColumn3d::setResponse(const char **argv, int argc,
-                                         OPS_Stream &output) {
+Response* 
+MixedBeamColumn3d::setResponse(const char **argv, int argc, OPS_Stream &output) 
+{
 
   Response *theResponse = 0;
 
@@ -1330,7 +1361,9 @@ Response* MixedBeamColumn3d::setResponse(const char **argv, int argc,
 }
 
 
-int MixedBeamColumn3d::getResponse(int responseID, Information &eleInfo) {
+int 
+MixedBeamColumn3d::getResponse(int responseID, Information &eleInfo) 
+{
   if (responseID == 1) { // global forces
     return eleInfo.setVector(this->getResistingForce());
 
@@ -1517,7 +1550,9 @@ MixedBeamColumn3d::getKg(int sec, double P, double L)
   return kg;
 }
 
-Matrix MixedBeamColumn3d::getMd(int sec, Vector dShapeFcn, Vector dFibers, double L) {
+Matrix 
+MixedBeamColumn3d::getMd(int sec, Vector dShapeFcn, Vector dFibers, double L) 
+{
   double xi[MAX_NUM_SECTIONS];
   beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1538,7 +1573,9 @@ Matrix MixedBeamColumn3d::getMd(int sec, Vector dShapeFcn, Vector dFibers, doubl
   return md;
 }
 
-Matrix MixedBeamColumn3d::getNld_hat(int sec, const Vector &v, double L, bool geomLinear) {
+Matrix 
+MixedBeamColumn3d::getNld_hat(int sec, const Vector &v, double L, bool geomLinear)
+{
   double xi[MAX_NUM_SECTIONS];
   beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1580,7 +1617,9 @@ Matrix MixedBeamColumn3d::getNld_hat(int sec, const Vector &v, double L, bool ge
   return Nld_hat;
 }
 
-Matrix MixedBeamColumn3d::getNd2(int sec, double P, double L) {
+Matrix 
+MixedBeamColumn3d::getNd2(int sec, double P, double L) 
+{
   double xi[MAX_NUM_SECTIONS];
   beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1602,7 +1641,9 @@ Matrix MixedBeamColumn3d::getNd2(int sec, double P, double L) {
   return Nd2;
 }
 
-Matrix MixedBeamColumn3d::getNd1(int sec, const Vector &v, double L, bool geomLinear) {
+Matrix 
+MixedBeamColumn3d::getNd1(int sec, const Vector &v, double L, bool geomLinear) 
+{
   double xi[MAX_NUM_SECTIONS];
   beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1641,8 +1682,9 @@ Matrix MixedBeamColumn3d::getNd1(int sec, const Vector &v, double L, bool geomLi
   return Nd1;
 }
 
-void MixedBeamColumn3d::getSectionTangent(int sec,int type,Matrix &kSection,
-                                          double &GJ) {
+void 
+MixedBeamColumn3d::getSectionTangent(int sec,int type,Matrix &kSection, double &GJ) 
+{
   int order = sections[sec]->getOrder();
   const ID &code = sections[sec]->getType();
 
@@ -1720,8 +1762,10 @@ void MixedBeamColumn3d::getSectionTangent(int sec,int type,Matrix &kSection,
   }
 }
 
-void MixedBeamColumn3d::getSectionStress(int sec,Vector &fSection,
-                                         double &torsion) {
+void 
+MixedBeamColumn3d::getSectionStress(int sec,Vector &fSection,
+                                         double &torsion) 
+{
   int order = sections[sec]->getOrder();
   const ID &code = sections[sec]->getType();
 
@@ -1733,8 +1777,8 @@ void MixedBeamColumn3d::getSectionStress(int sec,Vector &fSection,
   torsion = 0.0;
 
   // Set Components of Section Stress Resultant
-  int j;
-  for (j = 0; j < order; j++) {
+
+  for (int j = 0; j < order; j++) {
     switch(code(j)) {
       case SECTION_RESPONSE_P:
         fSection(0) = stressResultant(j);
@@ -1754,8 +1798,9 @@ void MixedBeamColumn3d::getSectionStress(int sec,Vector &fSection,
   }
 }
 
-void MixedBeamColumn3d::setSectionDeformation(int sec,Vector &defSection,
-                                              double &twist) {
+void 
+MixedBeamColumn3d::setSectionDeformation(int sec,Vector &defSection, double &twist) 
+{
   int order = sections[sec]->getOrder();
   const ID &code = sections[sec]->getType();
 
@@ -1764,8 +1809,8 @@ void MixedBeamColumn3d::setSectionDeformation(int sec,Vector &defSection,
   sectionDeformation.Zero();
 
   // Set Components of Section Deformations
-  int j;
-  for (j = 0; j < order; j++) {
+
+  for (int j = 0; j < order; j++) {
     switch(code(j)) {
       case SECTION_RESPONSE_P:
         sectionDeformation(j) = defSection(0);
@@ -1786,19 +1831,5 @@ void MixedBeamColumn3d::setSectionDeformation(int sec,Vector &defSection,
 
   // Set the section deformations
   int res = sections[sec]->setTrialSectionDeformation(sectionDeformation);
-}
-
-
-int MixedBeamColumn3d::sendSelf(int commitTag, Channel &theChannel) {
-  // @todo write MixedBeamColumn3d::sendSelf
-  opserr << "Error: MixedBeamColumn3d::sendSelf -- not yet implemented for MixedBeamColumn3d element";
-  return -1;
-}
-
-int MixedBeamColumn3d::recvSelf(int commitTag, Channel &theChannel,
-                                FEM_ObjectBroker &theBroker) {
-  // @todo write MixedBeamColumn3d::recvSelf
-  opserr << "Error: MixedBeamColumn3d::sendSelf -- not yet implemented for MixedBeamColumn3d element";
-  return -1;
 }
 

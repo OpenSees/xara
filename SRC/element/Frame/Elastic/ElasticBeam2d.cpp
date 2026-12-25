@@ -19,8 +19,8 @@
 ** ****************************************************************** */
 //
 // Purpose: This file contains the class definition for ElasticBeam2d.
-// ElasticBeam2d is a 3d beam element. As such it can only
-// connect to a node with 6-dof. 
+// ElasticBeam2d is a 2d beam element. As such it can only
+// connect to a node with 3-dof. 
 //
 // Written: fmk 11/95
 // Revised:
@@ -29,8 +29,6 @@
 #include <ElementalLoad.h>
 
 #include <Domain.h>
-#include <Channel.h>
-#include <FEM_ObjectBroker.h>
 
 #include <CrdTransf.h>
 #include <SectionForceDeformation.h>
@@ -687,120 +685,6 @@ ElasticBeam2d::getResistingForce()
   return P;
 }
 
-int
-ElasticBeam2d::sendSelf(int cTag, Channel &theChannel)
-{
-  int res = 0;
-
-    static Vector data(17);
-    
-    data(0) = A;
-    data(1) = E; 
-    data(2) = I; 
-    data(3) = rho;
-    data(4) = cMass;
-    data(5) = this->getTag();
-    data(6) = connectedExternalNodes(0);
-    data(7) = connectedExternalNodes(1);
-    data(8) = theCoordTransf->getClassTag();
-            
-    int dbTag = theCoordTransf->getDbTag();
-    
-    if (dbTag == 0) {
-      dbTag = theChannel.getDbTag();
-      if (dbTag != 0)
-        theCoordTransf->setDbTag(dbTag);
-    }
-
-    data(9) = dbTag;
-    data(10) = alpha;
-    data(11) = depth;
-
-    data(12) = alphaM;
-    data(13) = betaK;
-    data(14) = betaK0;
-    data(15) = betaKc;
-    data(16) = release;
-    
-    // Send the data vector
-    res += theChannel.sendVector(this->getDbTag(), cTag, data);
-    if (res < 0) {
-      opserr << "ElasticBeam2d::sendSelf -- could not send data Vector\n";
-      return res;
-    }
-
-    // Ask the CoordTransf to send itself
-    res += theCoordTransf->sendSelf(cTag, theChannel);
-    if (res < 0) {
-      opserr << "ElasticBeam2d::sendSelf -- could not send CoordTransf\n";
-      return res;
-    }
-    
-    return res;
-}
-
-int
-ElasticBeam2d::recvSelf(int cTag, Channel &theChannel, FEM_ObjectBroker &theBroker)
-{
-    int res = 0;
-        
-    static Vector data(17);
-
-    res += theChannel.recvVector(this->getDbTag(), cTag, data);
-    if (res < 0) {
-      opserr << "ElasticBeam2d::recvSelf -- could not receive data Vector\n";
-      return res;
-    }
-
-    A = data(0);
-    E = data(1);
-    I = data(2); 
-    alpha = data(10);
-    depth = data(11);
-
-    alphaM = data(12);
-    betaK  = data(13);
-    betaK0 = data(14);
-    betaKc = data(15);
-    release = (int)data(16);
-    
-    rho = data(3);
-    cMass = (int)data(4);
-    this->setTag((int)data(5));
-    connectedExternalNodes(0) = (int)data(6);
-    connectedExternalNodes(1) = (int)data(7);
-
-    // Check if the CoordTransf is null; if so, get a new one
-    int crdTag = (int)data(8);
-    if (theCoordTransf == 0) {
-      theCoordTransf = theBroker.getNewCrdTransf(crdTag);
-      if (theCoordTransf == 0) {
-        opserr << "ElasticBeam2d::recvSelf -- could not get a CrdTransf2d\n";
-        exit(-1);
-      }
-    }
-    
-    // Check that the CoordTransf is of the right type; if not, delete
-    // the current one and get a new one of the right type
-    if (theCoordTransf->getClassTag() != crdTag) {
-      delete theCoordTransf;
-      theCoordTransf = theBroker.getNewCrdTransf(crdTag);
-      if (theCoordTransf == 0) {
-        opserr << "ElasticBeam2d::recvSelf -- could not get a CrdTransf2d\n";
-        exit(-1);
-      }
-    }
-        
-    // Now, receive the CoordTransf
-    theCoordTransf->setDbTag((int)data(9));
-    res += theCoordTransf->recvSelf(cTag, theChannel, theBroker);
-    if (res < 0) {
-      opserr << "ElasticBeam2d::recvSelf -- could not receive CoordTransf\n";
-      return res;
-    }
-    
-    return res;
-}
 
 void
 ElasticBeam2d::Print(OPS_Stream &s, int flag)
@@ -894,11 +778,12 @@ ElasticBeam2d::setResponse(const char **argv, int argc, OPS_Stream &output)
     output.tag("ResponseType","M_2");
     
     theResponse = new ElementResponse(this, 4, Vector(3));
-
+  }
   // deformations
-  }  else if (strcmp(argv[0],"deformatons") == 0 || 
-              strcmp(argv[0],"basicDeformations") == 0 ||
-              strcmp(argv[0],"basicDeformation") == 0) {
+  else if (strcmp(argv[0],"deformations") == 0 || 
+           strcmp(argv[0],"deformatons") == 0 || // legacy
+           strcmp(argv[0],"basicDeformations") == 0 ||
+           strcmp(argv[0],"basicDeformation") == 0) {
     
     output.tag("ResponseType","eps");
     output.tag("ResponseType","theta1");

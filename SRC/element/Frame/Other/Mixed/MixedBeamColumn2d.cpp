@@ -177,12 +177,12 @@ void * OPS_ADD_RUNTIME_VPV(OPS_MixedBeamColumn2d) {
 
   // Get beam integrataion
   BeamIntegrationRule* theRule = G3_getSafeBuilder(rt)->getTypedObject<BeamIntegrationRule>(beamIntTag);
-  if(theRule == 0) {
-    opserr<<"beam integration not found\n";
+  if (theRule == 0) {
+    opserr << "beam integration not found\n";
     return 0;
   }
   BeamIntegration* bi = theRule->getBeamIntegration();
-  if(bi == 0) {
+  if (bi == 0) {
     opserr<<"beam integration is null\n";
     return 0;
   }  
@@ -233,10 +233,6 @@ void * OPS_ADD_RUNTIME_VPV(OPS_MixedBeamColumn2d) {
   // now create the element and add it to the Domain
   Element *theElement = new MixedBeamColumn2d(eleTag, nodeI, nodeJ, secTags.Size(), sections, *bi, *theTransf, massDens, doRayleigh, geomLinear);
 
-  if (theElement == 0) {
-    opserr << "WARNING ran out of memory creating element with tag " << eleTag << endln;
-    return 0;
-  }
 
   delete [] sections;
   return theElement;
@@ -246,7 +242,7 @@ void * OPS_ADD_RUNTIME_VPV(OPS_MixedBeamColumn2d) {
 // constructor which takes the unique element tag, sections,
 // and the node ID's of it's nodal end points.
 // allocates the necessary space needed by each object
-MixedBeamColumn2d::MixedBeamColumn2d (int tag, int nodeI, int nodeJ, int numSec,
+MixedBeamColumn2d::MixedBeamColumn2d(int tag, int nodeI, int nodeJ, int numSec,
                                       SectionForceDeformation **sec,
                                       BeamIntegration &bi,
                                       CrdTransf &coordTransf,
@@ -385,11 +381,10 @@ MixedBeamColumn2d::MixedBeamColumn2d (int tag, int nodeI, int nodeJ, int numSec,
      exit(-1);
    }
 
-   int i;
-   for ( i=0; i<MAX_NUM_SECTIONS; i++ ){
-     nd1T[i] = Matrix(NDM_NATURAL,NDM_SECTION);
-     nd2T[i] = Matrix(NDM_NATURAL,NDM_SECTION);
-   }
+  for (int i=0; i<MAX_NUM_SECTIONS; i++ ){
+    nd1T[i] = Matrix(NDM_NATURAL,NDM_SECTION);
+    nd2T[i] = Matrix(NDM_NATURAL,NDM_SECTION);
+  }
 }
 
 // constructor:
@@ -529,24 +524,33 @@ MixedBeamColumn2d::~MixedBeamColumn2d() {
 }
 
 
-int MixedBeamColumn2d::getNumExternalNodes(void) const {
-   return 2;
+int 
+MixedBeamColumn2d::getNumExternalNodes() const 
+{
+  return 2;
 }
 
 
-const ID & MixedBeamColumn2d::getExternalNodes(void) {
-   return connectedExternalNodes;
+const ID & 
+MixedBeamColumn2d::getExternalNodes() 
+{
+  return connectedExternalNodes;
 }
 
-Node ** MixedBeamColumn2d::getNodePtrs(void) {
-   return theNodes;
+Node ** 
+MixedBeamColumn2d::getNodePtrs() 
+{
+  return theNodes;
 }
 
-int MixedBeamColumn2d::getNumDOF(void) {
-   return NEGD;
+int
+MixedBeamColumn2d::getNumDOF() 
+{
+  return NEGD;
 }
 
-void MixedBeamColumn2d::setDomain(Domain *theDomain)
+void 
+MixedBeamColumn2d::setDomain(Domain *theDomain)
 {
   // check Domain is not null - invoked when object removed from a domain
   if (theDomain == 0) {
@@ -645,7 +649,9 @@ int MixedBeamColumn2d::commitState() {
 }
 
 
-int MixedBeamColumn2d::revertToLastCommit() {
+int 
+MixedBeamColumn2d::revertToLastCommit() 
+{
   int err;
   int i = 0;
 
@@ -682,7 +688,9 @@ int MixedBeamColumn2d::revertToLastCommit() {
 }
 
 
-int MixedBeamColumn2d::revertToStart() {
+int 
+MixedBeamColumn2d::revertToStart() 
+{
   int err;
 
   // revert the sections state to start
@@ -803,7 +811,9 @@ int MixedBeamColumn2d::revertToStart() {
   return err;
 }
 
-const Matrix & MixedBeamColumn2d::getInitialStiff(void) {
+const Matrix & 
+MixedBeamColumn2d::getInitialStiff() 
+{
   // If things haven't be initialized, then do so
   if (initialFlag == 0) {
     this->revertToStart();
@@ -811,7 +821,9 @@ const Matrix & MixedBeamColumn2d::getInitialStiff(void) {
   return *Ki;
 }
 
-const Matrix & MixedBeamColumn2d::getTangentStiff(void) {
+const Matrix & 
+MixedBeamColumn2d::getTangentStiff() 
+{
   // If things haven't be initialized, then do so
   if (initialFlag == 0) {
     this->revertToStart();
@@ -820,13 +832,17 @@ const Matrix & MixedBeamColumn2d::getTangentStiff(void) {
   return crdTransf->getGlobalStiffMatrix(kv,internalForce);
 }
 
-const Vector & MixedBeamColumn2d::getResistingForce(void) {
+const Vector & 
+MixedBeamColumn2d::getResistingForce() 
+{
   // crdTransf->update();  // Will remove once we clean up the corotational 3d transformation -- MHS
   Vector p0Vec(p0, NDM_NATURAL);
   return crdTransf->getGlobalResistingForce(internalForce, p0Vec);
 }
 
-int MixedBeamColumn2d::update() {
+int 
+MixedBeamColumn2d::update() 
+{
 
   // If things haven't be initialized, then do so
   if (initialFlag == 0) {
@@ -975,7 +991,9 @@ int MixedBeamColumn2d::update() {
   return 0;
 }
 
-const Matrix & MixedBeamColumn2d::getMass(void) {
+const Matrix & 
+MixedBeamColumn2d::getMass()
+{
   theMatrix.Zero();
 
   if (rho != 0.0) {
@@ -986,7 +1004,10 @@ const Matrix & MixedBeamColumn2d::getMass(void) {
   return theMatrix;
 }
 
-const Matrix & MixedBeamColumn2d::getDamp(void) {
+
+const Matrix & 
+MixedBeamColumn2d::getDamp() 
+{
   theMatrix.Zero();
 
   // Add the damping forces
@@ -997,7 +1018,9 @@ const Matrix & MixedBeamColumn2d::getDamp(void) {
   return theMatrix;
 }
 
-void MixedBeamColumn2d::zeroLoad(void) {
+void 
+MixedBeamColumn2d::zeroLoad() 
+{
   if (sp != 0)
     sp->Zero();
 
@@ -1006,7 +1029,8 @@ void MixedBeamColumn2d::zeroLoad(void) {
   p0[2] = 0.0;
 }
 
-int MixedBeamColumn2d::addLoad(ElementalLoad *theLoad, double loadFactor) {
+int MixedBeamColumn2d::addLoad(ElementalLoad *theLoad, double loadFactor) 
+{
 
   int type;
   const Vector &data = theLoad->getData(type, loadFactor);
@@ -1088,7 +1112,9 @@ int MixedBeamColumn2d::addLoad(ElementalLoad *theLoad, double loadFactor) {
   return 0;
 }
 
-const Vector & MixedBeamColumn2d::getResistingForceIncInertia() {
+const Vector &
+MixedBeamColumn2d::getResistingForceIncInertia() 
+{
 
   // Compute the current resisting force
   theVector = this->getResistingForce();
@@ -1115,7 +1141,9 @@ const Vector & MixedBeamColumn2d::getResistingForceIncInertia() {
   return theVector;
 }
 
-void MixedBeamColumn2d::Print(OPS_Stream &s, int flag) {
+void 
+MixedBeamColumn2d::Print(OPS_Stream &s, int flag) 
+{
 
   if (flag == 1) {
     s << "\nElement: " << this->getTag() << " Type: MixedBeamColumn2d ";
@@ -1163,8 +1191,10 @@ void MixedBeamColumn2d::Print(OPS_Stream &s, int flag) {
 }
 
 
-Response* MixedBeamColumn2d::setResponse(const char **argv, int argc,
-                                         OPS_Stream &output) {
+Response* 
+MixedBeamColumn2d::setResponse(const char **argv, int argc,
+                                         OPS_Stream &output) 
+{
 
   Response *theResponse = 0;
 
@@ -1309,7 +1339,9 @@ Response* MixedBeamColumn2d::setResponse(const char **argv, int argc,
 }
 
 
-int MixedBeamColumn2d::getResponse(int responseID, Information &eleInfo) {
+int 
+MixedBeamColumn2d::getResponse(int responseID, Information &eleInfo) 
+{
   if (responseID == 1) { // global forces
     return eleInfo.setVector(this->getResistingForce());
 
@@ -1423,7 +1455,8 @@ int MixedBeamColumn2d::getResponse(int responseID, Information &eleInfo) {
 }
 
 Vector
-MixedBeamColumn2d::getd_hat(int sec, const Vector &v, double L, bool geomLinear){
+MixedBeamColumn2d::getd_hat(int sec, const Vector &v, double L, bool geomLinear)
+{
   double xi[MAX_NUM_SECTIONS];
   beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1459,7 +1492,8 @@ MixedBeamColumn2d::getd_hat(int sec, const Vector &v, double L, bool geomLinear)
 }
 
 Matrix
-MixedBeamColumn2d::getKg(int sec, double P, double L) {
+MixedBeamColumn2d::getKg(int sec, double P, double L) 
+{
   double xi[MAX_NUM_SECTIONS];
   beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1494,7 +1528,9 @@ Matrix MixedBeamColumn2d::getMd(int sec, Vector dShapeFcn, Vector dFibers, doubl
   return theNaturalMatrix;
 }
 
-Matrix MixedBeamColumn2d::getNld_hat(int sec, const Vector &v, double L, bool geomLinear) {
+Matrix 
+MixedBeamColumn2d::getNld_hat(int sec, const Vector &v, double L, bool geomLinear) 
+{
   double xi[MAX_NUM_SECTIONS];
   beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1525,7 +1561,8 @@ Matrix MixedBeamColumn2d::getNld_hat(int sec, const Vector &v, double L, bool ge
 }
 
 Matrix
-MixedBeamColumn2d::getNd2(int sec, double P, double L){
+MixedBeamColumn2d::getNd2(int sec, double P, double L)
+{
    double xi[MAX_NUM_SECTIONS];
    beamIntegr->getSectionLocations(numSections, L, xi);
 
@@ -1544,33 +1581,36 @@ MixedBeamColumn2d::getNd2(int sec, double P, double L){
 
 
 Matrix
-MixedBeamColumn2d::getNd1(int sec, const Vector &v, double L, bool geomLinear){
-   double xi[MAX_NUM_SECTIONS];
-   beamIntegr->getSectionLocations(numSections, L, xi);
+MixedBeamColumn2d::getNd1(int sec, const Vector &v, double L, bool geomLinear)
+{
+  double xi[MAX_NUM_SECTIONS];
+  beamIntegr->getSectionLocations(numSections, L, xi);
 
-   double x = L * xi[sec];
+  double x = L * xi[sec];
 
-   theSectionNaturalMatrix.Zero();
-   if (geomLinear) {
-     theSectionNaturalMatrix(0,0) = 1.0;
-     theSectionNaturalMatrix(1,1) = -x/L + 1.0;
-     theSectionNaturalMatrix(1,2) =  x/L;
-   } else {
-     double A;
-     A = L * ( x/L - 2*pow(x/L,2) + pow(x/L,3) ) * v[1]
-              + L * ( -pow(x/L,2) + pow(x/L,3) ) * v[2];
+  theSectionNaturalMatrix.Zero();
+  if (geomLinear) {
+    theSectionNaturalMatrix(0,0) = 1.0;
+    theSectionNaturalMatrix(1,1) = -x/L + 1.0;
+    theSectionNaturalMatrix(1,2) =  x/L;
+  } else {
+    double A;
+    A = L * ( x/L - 2*pow(x/L,2) + pow(x/L,3) ) * v[1]
+            + L * ( -pow(x/L,2) + pow(x/L,3) ) * v[2];
 
-     theSectionNaturalMatrix(0,0) = 1.0;
-     theSectionNaturalMatrix(1,0) = A;
-     theSectionNaturalMatrix(1,1) = -x/L + 1.0;
-     theSectionNaturalMatrix(1,2) =  x/L;
-   }
+    theSectionNaturalMatrix(0,0) = 1.0;
+    theSectionNaturalMatrix(1,0) = A;
+    theSectionNaturalMatrix(1,1) = -x/L + 1.0;
+    theSectionNaturalMatrix(1,2) =  x/L;
+  }
 
-   return theSectionNaturalMatrix;
+  return theSectionNaturalMatrix;
 }
 
 
-void MixedBeamColumn2d::getSectionTangent(int sec,int type,Matrix &kSection) {
+void
+MixedBeamColumn2d::getSectionTangent(int sec,int type,Matrix &kSection) 
+{
   int order = sections[sec]->getOrder();
   const ID &code = sections[sec]->getType();
 
@@ -1588,9 +1628,9 @@ void MixedBeamColumn2d::getSectionTangent(int sec,int type,Matrix &kSection) {
   }
 
   // Set Components of Section Tangent
-  int i,j;
-  for (i = 0; i < order; i++) {
-    for (j = 0; j < order; j++) {
+
+  for (int i = 0; i < order; i++) {
+    for (int j = 0; j < order; j++) {
       switch(code(i)) {
         case SECTION_RESPONSE_P:
           switch(code(j)) {
@@ -1623,9 +1663,11 @@ void MixedBeamColumn2d::getSectionTangent(int sec,int type,Matrix &kSection) {
   }
 }
 
-void MixedBeamColumn2d::getSectionStress(int sec,Vector &fSection) {
-  int order = sections[sec]->getOrder();
-  const ID &code = sections[sec]->getType();
+void 
+MixedBeamColumn2d::getSectionStress(int sec,Vector &fSection) 
+{
+  const int order = sections[sec]->getOrder();
+  const ID &code  = sections[sec]->getType();
 
   // Get the stress resultant from section
   Vector stressResultant = sections[sec]->getStressResultant();
@@ -1634,8 +1676,8 @@ void MixedBeamColumn2d::getSectionStress(int sec,Vector &fSection) {
   fSection.Zero();
 
   // Set Components of Section Stress Resultant
-  int j;
-  for (j = 0; j < order; j++) {
+
+  for (int j = 0; j < order; j++) {
     switch(code(j)) {
       case SECTION_RESPONSE_P:
         fSection(0) = stressResultant(j);
@@ -1650,7 +1692,8 @@ void MixedBeamColumn2d::getSectionStress(int sec,Vector &fSection) {
 }
 
 void
-MixedBeamColumn2d::setSectionDeformation(int sec,Vector &defSection) {
+MixedBeamColumn2d::setSectionDeformation(int sec,Vector &defSection) 
+{
   int order = sections[sec]->getOrder();
   const ID &code = sections[sec]->getType();
 
@@ -1659,8 +1702,8 @@ MixedBeamColumn2d::setSectionDeformation(int sec,Vector &defSection) {
   sectionDeformation.Zero();
 
   // Set Components of Section Deformations
-  int j;
-  for (j = 0; j < order; j++) {
+
+  for (int j = 0; j < order; j++) {
     switch(code(j)) {
       case SECTION_RESPONSE_P:
         sectionDeformation(j) = defSection(0);
@@ -1676,19 +1719,4 @@ MixedBeamColumn2d::setSectionDeformation(int sec,Vector &defSection) {
   // Set the section deformations
   int res = sections[sec]->setTrialSectionDeformation(sectionDeformation);
 }
-
-
-int MixedBeamColumn2d::sendSelf(int commitTag, Channel &theChannel){
-  // @todo write MixedBeamColumn2d::sendSelf
-  opserr << "Error: MixedBeamColumn2d::sendSelf -- not yet implemented for MixedBeamColumn2d element";
-  return -1;
-}
-
-int MixedBeamColumn2d::recvSelf(int commitTag, Channel &theChannel,
-                                FEM_ObjectBroker &theBroker){
-  // @todo write MixedBeamColumn2d::recvSelf
-  opserr << "Error: MixedBeamColumn2d::sendSelf -- not yet implemented for MixedBeamColumn2d element";
-  return -1;
-}
-
 

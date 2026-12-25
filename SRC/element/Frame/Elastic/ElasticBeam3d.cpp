@@ -27,8 +27,6 @@
 //
 #include <ElasticBeam3d.h>
 #include <Domain.h>
-#include <Channel.h>
-#include <FEM_ObjectBroker.h>
 
 #include <CrdTransf.h>
 #include <Information.h>
@@ -134,19 +132,19 @@ ElasticBeam3d::ElasticBeam3d(int tag, int Nd1, int Nd2, SectionForceDeformation 
       int code = sectCode(i);
       switch(code) {
       case SECTION_RESPONSE_P:
-	A = sectTangent(i,i);
-	break;
+        A = sectTangent(i,i);
+        break;
       case SECTION_RESPONSE_MZ:
-	Iz = sectTangent(i,i);
-	break;
+        Iz = sectTangent(i,i);
+        break;
       case SECTION_RESPONSE_MY:
-	Iy = sectTangent(i,i);
-	break;
+        Iy = sectTangent(i,i);
+        break;
       case SECTION_RESPONSE_T:
-	Jx = sectTangent(i,i);
-	break;
+        Jx = sectTangent(i,i);
+        break;
       default:
-	break;
+        break;
       }
     }
   }    
@@ -788,8 +786,6 @@ ElasticBeam3d::getResistingForce()
   q(4) += q0[4];
 
   Vector p0Vec(p0, 5);
-  
-  //  opserr << q;
 
   P = theCoordTransf->getGlobalResistingForce(q, p0Vec);
 
@@ -800,122 +796,6 @@ ElasticBeam3d::getResistingForce()
   return P;
 }
 
-int
-ElasticBeam3d::sendSelf(int cTag, Channel &theChannel)
-{
-    int res = 0;
-
-    static Vector data(19);
-    
-    data(0) = A;
-    data(1) = E; 
-    data(2) = G; 
-    data(3) = Jx; 
-    data(4) = Iy; 
-    data(5) = Iz;     
-    data(6) = rho;
-    data(7) = cMass;
-    data(8) = this->getTag();
-    data(9) = connectedExternalNodes(0);
-    data(10) = connectedExternalNodes(1);
-    data(11) = theCoordTransf->getClassTag();    	
-
-    int dbTag = theCoordTransf->getDbTag();
-    
-    if (dbTag == 0) {
-      dbTag = theChannel.getDbTag();
-      if (dbTag != 0)
-	theCoordTransf->setDbTag(dbTag);
-    }
-    
-    data(12) = dbTag;
-    
-    data(13) = alphaM;
-    data(14) = betaK;
-    data(15) = betaK0;
-    data(16) = betaKc;
-    data(17) = releasez;
-    data(18) = releasey;    
-    
-    // Send the data vector
-    res += theChannel.sendVector(this->getDbTag(), cTag, data);
-    if (res < 0) {
-      opserr << "ElasticBeam3d::sendSelf -- could not send data Vector\n";
-      return res;
-    }
-
-    // Ask the CoordTransf to send itself
-    res += theCoordTransf->sendSelf(cTag, theChannel);
-    if (res < 0) {
-      opserr << "ElasticBeam3d::sendSelf -- could not send CoordTransf\n";
-      return res;
-    }
-
-    return res;
-}
-
-int
-ElasticBeam3d::recvSelf(int cTag, Channel &theChannel, FEM_ObjectBroker &theBroker)
-{
-  int res = 0;
-  static Vector data(19);
-
-  res += theChannel.recvVector(this->getDbTag(), cTag, data);
-  if (res < 0) {
-    opserr << "ElasticBeam3d::recvSelf -- could not receive data Vector\n";
-    return res;
-  }
-  
-  A = data(0);
-  E = data(1); 
-  G = data(2); 
-  Jx = data(3); 
-  Iy = data(4); 
-  Iz = data(5);     
-  rho = data(6);
-  cMass = (int)data(7);
-  this->setTag((int)data(8));
-  connectedExternalNodes(0) = (int)data(9);
-  connectedExternalNodes(1) = (int)data(10);
-  
-  alphaM = data(13);
-  betaK = data(14);
-  betaK0 = data(15);
-  betaKc = data(16);
-  releasez = (int)data(17);
-  releasey = (int)data(18);
-  
-  // Check if the CoordTransf is null; if so, get a new one
-  int crdTag = (int)data(11);
-  if (theCoordTransf == 0) {
-    theCoordTransf = theBroker.getNewCrdTransf(crdTag);
-    if (theCoordTransf == 0) {
-      opserr << "ElasticBeam3d::recvSelf -- could not get a CrdTransf3d\n";
-      exit(-1);
-    }
-  }
-  
-  // Check that the CoordTransf is of the right type; if not, delete
-  // the current one and get a new one of the right type
-  if (theCoordTransf->getClassTag() != crdTag) {
-    delete theCoordTransf;
-    theCoordTransf = theBroker.getNewCrdTransf(crdTag);
-    if (theCoordTransf == 0) {
-      opserr << "ElasticBeam3d::recvSelf -- could not get a CrdTransf3d\n";
-      exit(-1);
-    }
-  }
-  
-  // Now, receive the CoordTransf
-  theCoordTransf->setDbTag((int)data(12));
-  res += theCoordTransf->recvSelf(cTag, theChannel, theBroker);
-  if (res < 0) {
-    opserr << "ElasticBeam3d::recvSelf -- could not receive CoordTransf\n";
-    return res;
-  }
-  
-  return res;
-}
 
 void
 ElasticBeam3d::Print(OPS_Stream &s, int flag)
@@ -1066,7 +946,6 @@ ElasticBeam3d::setResponse(const char **argv, int argc, OPS_Stream &output)
   // global forces
   if (strcmp(argv[0],"force") == 0 || strcmp(argv[0],"forces") == 0 ||
       strcmp(argv[0],"globalForce") == 0 || strcmp(argv[0],"globalForces") == 0) {
-
 
     output.tag("ResponseType","Px_1");
     output.tag("ResponseType","Py_1");

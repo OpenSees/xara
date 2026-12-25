@@ -23,10 +23,7 @@
 //
 // Purpose: This file contains the class definition for ElasticBeam2d.
 // ElasticBeam2d is a plane frame member.
-
-#ifndef ElasticBeam2d_h
-#define ElasticBeam2d_h
-
+#pragma once
 #include <Element.h>
 #include <Node.h>
 #include <Matrix.h>
@@ -57,8 +54,7 @@ class ElasticBeam2d : public Element
 
     ~ElasticBeam2d();
 
-    const char *getClassType() const {return "ElasticBeam2d";};
-    static constexpr const char* class_name = "ElasticBeam2d";
+    const char *getClassType() const {return "ElasticBeam2d";}
 
     int getNumExternalNodes() const;
     const ID &getExternalNodes();
@@ -81,12 +77,9 @@ class ElasticBeam2d : public Element
     int addInertiaLoadToUnbalance(const Vector &accel);
 
     const Vector &getResistingForce();
-    const Vector &getResistingForceIncInertia();            
+    const Vector &getResistingForceIncInertia();
     
-    int sendSelf(int commitTag, Channel &theChannel);
-    int recvSelf(int commitTag, Channel &theChannel, FEM_ObjectBroker &theBroker);
-    
-    void Print(OPS_Stream &s, int flag = 0);
+    void Print(OPS_Stream &s, int flag);
 
     Response *setResponse (const char **argv, int argc, OPS_Stream &s);
     int getResponse (int responseID, Information &info);
@@ -120,5 +113,3 @@ class ElasticBeam2d : public Element
     static Matrix K;
     static Vector P;
 };
-
-#endif

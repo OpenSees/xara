@@ -43,8 +43,9 @@ class ElasticBeam3d : public Element
   public:
     ElasticBeam3d();        
     ElasticBeam3d(int tag, double A, double E, double G, 
-		  double Jx, double Iy, double Iz,
-          int Nd1, int Nd2, CrdTransf &theTransf,
+          double Jx, double Iy, double Iz,
+          int Nd1, int Nd2, 
+          CrdTransf &theTransf,
           double rho = 0.0, int cMass = 0,
 		  int releasez = 0, int releasey = 0);
 
@@ -54,35 +55,32 @@ class ElasticBeam3d : public Element
 
     ~ElasticBeam3d();
 
-    const char *getClassType(void) const {return "ElasticBeam3d";};
+    const char *getClassType() const {return "ElasticBeam3d";}
 
-    int getNumExternalNodes(void) const;
-    const ID &getExternalNodes(void);
-    Node **getNodePtrs(void);
+    int getNumExternalNodes() const;
+    const ID &getExternalNodes();
+    Node **getNodePtrs();
 
-    int getNumDOF(void);
+    int getNumDOF();
     void setDomain(Domain *theDomain);
     
-    int commitState(void);
-    int revertToLastCommit(void);        
-    int revertToStart(void);
+    int commitState();
+    int revertToLastCommit();        
+    int revertToStart();
     
-    int update(void);
-    const Matrix &getTangentStiff(void);
-    const Matrix &getInitialStiff(void);
-    const Matrix &getMass(void);    
+    int update();
+    const Matrix &getTangentStiff();
+    const Matrix &getInitialStiff();
+    const Matrix &getMass();
 
-    void zeroLoad(void);	
+    void zeroLoad();
     int addLoad(ElementalLoad *theLoad, double loadFactor);
     int addInertiaLoadToUnbalance(const Vector &accel);
 
-    const Vector &getResistingForce(void);
-    const Vector &getResistingForceIncInertia(void);            
+    const Vector &getResistingForce();
+    const Vector &getResistingForceIncInertia();
     
-    int sendSelf(int commitTag, Channel &theChannel);
-    int recvSelf(int commitTag, Channel &theChannel, FEM_ObjectBroker &theBroker);
-    
-    void Print(OPS_Stream &s, int flag =0);    
+    void Print(OPS_Stream &s, int flag);
 
     Response *setResponse (const char **argv, int argc, OPS_Stream &s);
     int getResponse (int responseID, Information &info);

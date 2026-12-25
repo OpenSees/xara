@@ -18,22 +18,19 @@
 **                                                                    **
 ** ****************************************************************** */
 //
-#ifndef MixedBeamColumn3d_h
-#define MixedBeamColumn3d_h
-
+//
 // Written: Mark D. Denavit, University of Illinois at Urbana-Champaign
 //
 // Description: This file contains the interface for the MixedBeamColumn3d class.
 // It defines the class interface and the class attributes.
 //
+#pragma once
 #include <Element.h>
 #include <Matrix.h>
 #include <Vector.h>
-
 #include <CrdTransf.h>
 
 class Node;
-class Channel;
 class Response;
 class BeamIntegration;
 class SectionForceDeformation;
@@ -45,7 +42,7 @@ class MixedBeamColumn3d : public Element
     MixedBeamColumn3d (int tag, int nodeI, int nodeJ,
             int numSections, SectionForceDeformation **sectionPtrs, BeamIntegration &bi,
             CrdTransf &coordTransf, double massDensPerUnitLength, int doRayleigh, bool geomLinear = true);
-    MixedBeamColumn3d ();
+    MixedBeamColumn3d();
 
     // destructor
     ~MixedBeamColumn3d();
@@ -53,38 +50,35 @@ class MixedBeamColumn3d : public Element
     const char *getClassType() const {return "MixedBeamColumn3d";}
 
     // public methods to obtain information about dof & connectivity
-    int getNumExternalNodes(void) const;
-    const ID &getExternalNodes(void);
-    Node **getNodePtrs(void);
-    int getNumDOF(void);
+    int getNumExternalNodes() const;
+    const ID &getExternalNodes();
+    Node **getNodePtrs();
+    int getNumDOF();
     void setDomain(Domain *theDomain);
 
     // public methods to set the state of the element
-    int commitState(void);
-    int revertToLastCommit(void);
-    int revertToStart(void);
-    int update(void);
+    int commitState();
+    int revertToLastCommit();
+    int revertToStart();
+    int update();
 
     // public methods to obtain stiffness, mass, damping and residual information
-    const Matrix &getTangentStiff(void);
-    const Matrix &getInitialStiff(void);
-    const Matrix &getMass(void);
-    const Matrix &getDamp(void);
+    const Matrix &getTangentStiff();
+    const Matrix &getInitialStiff();
+    const Matrix &getMass();
+    const Matrix &getDamp();
 
-    void zeroLoad(void);
-    int addLoad(ElementalLoad *theLoad, double loadFactor);
+    void zeroLoad();
+    int addLoad(ElementalLoad *, double loadFactor);
 
-    const Vector &getResistingForce(void);
-    const Vector &getResistingForceIncInertia(void);
+    const Vector &getResistingForce();
+    const Vector &getResistingForceIncInertia();
 
-    // public methods for output
-    int sendSelf(int cTag, Channel &theChannel);
-    int recvSelf(int cTag, Channel &theChannel, FEM_ObjectBroker &theBroker);
 
     void Print(OPS_Stream &s, int flag);
 
     Response* setResponse(const char **argv, int argc, OPS_Stream &output);
-    int getResponse(int responseID, Information &eleInfo);
+    int getResponse(int responseID, Information &info);
 
   private:
     // Private Functions - Shape Functions
@@ -164,6 +158,3 @@ class MixedBeamColumn3d : public Element
     static Matrix *nd1T;
     static Matrix *nd2T;
 };
-
-#endif
-
